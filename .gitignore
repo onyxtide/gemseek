@@ -1,0 +1,9 @@
+node_modules/
+dist/
+apps/desktop/runtime/
+apps/android/**/build/
+.gradle/
+.env
+.DS_Store
+*.xcodeproj/
+local.properties
