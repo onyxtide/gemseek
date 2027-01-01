@@ -27,6 +27,9 @@ class ConnectTest {
     private fun waitFor(text: String) =
         assertNotNull("\"$text\" is on the screen", device.wait(Until.findObject(By.textContains(text)), 60_000))
 
+    /** Kept by CI, so that a person can look at the screens. */
+    private fun picture(name: String) = device.executeShellCommand("screencap -p /data/local/tmp/$name.png")
+
     private fun connectTo(address: String) {
         waitFor("Connect to your computer")
         device.findObject(By.res(instrumentation.targetContext.packageName, "address")).text = address
@@ -37,7 +40,9 @@ class ConnectTest {
     fun refusesAnUnencryptedAddressThenShowsTheComputer() {
         connectTo("http://192.168.1.20:3080")
         waitFor("Enter an address that starts with https://")
+        picture("refused")
         connectTo("http://localhost:3099")
         waitFor("Pair this device")
+        picture("connected")
     }
 }

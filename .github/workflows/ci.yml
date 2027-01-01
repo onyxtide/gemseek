@@ -113,19 +113,26 @@ jobs:
         if: ${{ !cancelled() }}
         working-directory: apps/android
         run: ./gradlew lintDebug || { cat app/build/reports/lint-results-debug.txt; exit 1; }
-      - name: Keep what failed
-        if: failure()
+      - name: Collect screenshots and logs
+        if: ${{ !cancelled() }}
         run: |
-          adb exec-out screencap -p > screen.png || true
-          adb logcat -d -t 2000 > logcat.txt || true
-          tail -20 emulator.log || true
+          mkdir -p evidence
+          adb exec-out screencap -p > evidence/last.png || true
+          for name in refused connected; do adb pull "/data/local/tmp/$name.png" evidence/ || true; done
+          adb logcat -d -t 2000 > evidence/logcat.txt || true
+          cp server.log emulator.log evidence/ || true
+      - name: TEMPORARY print small screenshots
+        if: ${{ !cancelled() }}
+        run: |
+          for f in evidence/*.png; do python3 -c "import PIL" 2>/dev/null || pip install -q pillow --break-system-packages; python3 -c "
+          import sys,io,base64;from PIL import Image
+          i=Image.open('$f').convert('RGB');i.thumbnail((420,900));b=io.BytesIO();i.save(b,'JPEG',quality=55);print('IMG64 $f '+base64.b64encode(b.getvalue()).decode())" || true; done
       - uses: actions/upload-artifact@v7
-        if: failure()
+        if: ${{ !cancelled() }}
         with:
-          name: android-failure
+          name: android-evidence
           path: |
-            screen.png
-            logcat.txt
+            evidence
             apps/android/app/build/reports
 
   ios:
@@ -149,10 +156,15 @@ jobs:
         working-directory: apps/ios
         run: xcodebuild build -project Gemseek.xcodeproj -scheme Gemseek -configuration Release -destination 'generic/platform=iOS' -derivedDataPath derived CODE_SIGNING_ALLOWED=NO -quiet
       - name: Export screenshots
-        if: always()
+        if: ${{ !cancelled() }}
         run: xcrun xcresulttool export attachments --path apps/ios/results.xcresult --output-path screenshots || true
+      - name: TEMPORARY print small screenshots
+        if: ${{ !cancelled() }}
+        run: |
+          for f in screenshots/*.png screenshots/*.jpg screenshots/*.heic; do [ -f "$f" ] || continue; sips -s format jpeg -s formatOptions 55 -Z 900 "$f" --out small.jpg > /dev/null && echo "IMG64 $f $(base64 -i small.jpg | tr -d '\n')"; done
+          tail -20 server.log
       - uses: actions/upload-artifact@v7
-        if: always()
+        if: ${{ !cancelled() }}
         with:
           name: ios-screenshots
           path: screenshots

@@ -12,6 +12,7 @@ final class ConnectTests: XCTestCase {
         field.tap()
         field.typeText("http://192.168.1.20:3080\n")
         XCTAssertTrue(app.staticTexts["problem"].waitForExistence(timeout: 10))
+        keepPicture(of: app)
 
         field.tap()
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 40))
@@ -19,7 +20,11 @@ final class ConnectTests: XCTestCase {
         let pairing = app.webViews.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Pair this device'")).firstMatch
         XCTAssertTrue(pairing.waitForExistence(timeout: 60))
         XCTAssertTrue(app.navigationBars["localhost:3099"].exists)
+        keepPicture(of: app)
+    }
 
+    /// Kept by CI, so that a person can look at the screens.
+    private func keepPicture(of app: XCUIApplication) {
         let picture = XCTAttachment(screenshot: app.screenshot())
         picture.lifetime = .keepAlways
         add(picture)
