@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>gemseek: Gemini plans, DeepSeek workers build</title>
+<meta name="description" content="An open-source coding harness. A Gemini model plans and checks the job, and a swarm of DeepSeek workers writes the code.">
+<meta name="theme-color" content="#1E7F63">
+<link rel="canonical" href="https://gemseek.app/">
+<meta property="og:title" content="gemseek">
+<meta property="og:description" content="Gemini plans the job. DeepSeek workers write the code.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://gemseek.app/">
+<meta property="og:image" content="https://gemseek.app/card.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="preload" href="/fonts/gabarito.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<script src="/stone.js" defer></script>
+</head>
+<body>
+<div class="slice">
+
+<header class="top wrap">
+  <a class="name" href="/"><img src="/mark.svg" width="36" height="36" alt="">gemseek</a>
+  <nav>
+    <a href="#apps">Apps</a>
+    <a href="#start">Start</a>
+    <a href="https://github.com/onyxtide/gemseek">GitHub</a>
+  </nav>
+</header>
+
+<main>
+<section class="hero wrap">
+  <div class="pitch">
+    <h1>Give the swarm a job</h1>
+    <p class="lead">A Gemini model plans the work and checks the result. A swarm of DeepSeek workers writes the code. gemseek is the open-source harness that runs the pair on your computer.</p>
+    <p class="actions"><a class="button" href="#start">Get started</a> <a href="https://github.com/onyxtide/gemseek">Read the code</a></p>
+  </div>
+  <!-- stone -->
+  <svg class="stone" viewBox="2 2 60 58" role="img" aria-label="A stone with a pink core and nine green segments around it">
+    <path class="worker" d="M28.37 7.02L28.96 6.86L29.56 6.73L30.17 6.63L30.78 6.56L31.39 6.51L32.00 6.50L32.61 6.51L33.22 6.56L33.83 6.63L34.44 6.73L35.04 6.86L35.63 7.02" fill="none" stroke-width="7.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path class="worker" d="M43.48 13.38L43.79 13.91L44.09 14.45L44.40 14.98L44.71 15.51L45.01 16.04L45.32 16.57L45.63 17.10L45.93 17.63L46.24 18.16L46.55 18.69L46.85 19.23L47.16 19.76" fill="none" stroke-width="7.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path class="worker" d="M52.35 28.74L52.65 29.27L52.96 29.81L53.27 30.34L53.57 30.87L53.88 31.40L54.19 31.93L54.49 32.46L54.80 32.99L55.11 33.52L55.41 34.05L55.72 34.59L56.03 35.12" fill="none" stroke-width="7.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path class="worker" d="M57.62 45.10L57.46 45.69L57.27 46.27L57.05 46.85L56.81 47.41L56.54 47.96L56.25 48.50L55.93 49.02L55.59 49.53L55.22 50.02L54.83 50.50L54.42 50.95L53.98 51.39" fill="none" stroke-width="7.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path class="worker" d="M44.55 55.00L43.93 55.00L43.32 55.00L42.71 55.00L42.09 55.00L41.48 55.00L40.87 55.00L40.25 55.00L39.64 55.00L39.03 55.00L38.41 55.00L37.80 55.00L37.19 55.00" fill="none" stroke-width="7.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path class="worker" d="M26.81 55.00L26.20 55.00L25.59 55.00L24.97 55.00L24.36 55.00L23.75 55.00L23.13 55.00L22.52 55.00L21.91 55.00L21.29 55.00L20.68 55.00L20.07 55.00L19.45 55.00" fill="none" stroke-width="7.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path class="worker" d="M10.02 51.39L9.58 50.95L9.17 50.50L8.78 50.02L8.41 49.53L8.07 49.02L7.75 48.50L7.46 47.96L7.19 47.41L6.95 46.85L6.73 46.27L6.54 45.69L6.38 45.10" fill="none" stroke-width="7.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path class="worker" d="M7.97 35.12L8.28 34.59L8.59 34.05L8.89 33.52L9.20 32.99L9.51 32.46L9.81 31.93L10.12 31.40L10.43 30.87L10.73 30.34L11.04 29.81L11.35 29.27L11.65 28.74" fill="none" stroke-width="7.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path class="worker" d="M16.84 19.76L17.15 19.23L17.45 18.69L17.76 18.16L18.07 17.63L18.37 17.10L18.68 16.57L18.99 16.04L19.29 15.51L19.60 14.98L19.91 14.45L20.21 13.91L20.52 13.38" fill="none" stroke-width="7.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path class="core" d="M32.00 19.00L33.23 19.10L34.42 19.40L35.55 19.89L36.58 20.56L37.49 21.39L38.25 22.36L38.88 23.42L39.50 24.48L40.11 25.55L40.73 26.62L41.34 27.68L41.96 28.75L42.58 29.82L43.19 30.88L43.81 31.95L44.42 33.02L45.04 34.08L45.64 35.16L46.10 36.30L46.36 37.50L46.42 38.73L46.29 39.95L45.95 41.14L45.42 42.25L44.72 43.26L43.87 44.14L42.88 44.88L41.78 45.44L40.61 45.81L39.39 45.99L38.16 46.00L36.93 46.00L35.70 46.00L34.46 46.00L33.23 46.00L32.00 46.00L30.77 46.00L29.54 46.00L28.30 46.00L27.07 46.00L25.84 46.00L24.61 45.99L23.39 45.81L22.22 45.44L21.12 44.88L20.13 44.14L19.28 43.26L18.58 42.25L18.05 41.14L17.71 39.95L17.58 38.73L17.64 37.50L17.90 36.30L18.36 35.16L18.96 34.08L19.58 33.02L20.19 31.95L20.81 30.88L21.42 29.82L22.04 28.75L22.66 27.68L23.27 26.62L23.89 25.55L24.50 24.48L25.12 23.42L25.75 22.36L26.51 21.39L27.42 20.56L28.45 19.89L29.58 19.40L30.77 19.10L32.00 19.00Z"/>
+  </svg>
+  <!-- /stone -->
+  <ol class="steps">
+    <li><button type="button" data-step="plan"><strong>Gemini plans</strong> <span>It reads your project, splits the job and decides who owns which files.</span></button></li>
+    <li><button type="button" data-step="build"><strong>DeepSeek workers build</strong> <span>Up to eight work at once. Each one writes its own part and runs the tests for it.</span></button></li>
+    <li><button type="button" data-step="check"><strong>Gemini checks</strong> <span>It reads what came back, sends weak work back and gives you one answer.</span></button></li>
+  </ol>
+</section>
+
+<section class="why wrap">
+  <h2>Spend judgement where it counts</h2>
+  <p>Planning and checking need judgement but few tokens. Writing code takes many. So the stronger model decides, and workers that cost about a tenth as much per token do the volume.</p>
+  <figure>
+    <blockquote cite="https://x.com/thdxr/status/2139077027718181060"><p>the majority of blood was done using gemini + deepseek</p></blockquote>
+    <figcaption>dax of Anomaly, <a href="https://x.com/thdxr/status/2139077027718181060">on X</a>, about the programming language <a href="https://blood-lang.org">Blood</a></figcaption>
+  </figure>
+  <p><a href="https://github.com/sdairs/bloodhouse">BloodHouse</a>, a ClickHouse-compatible database written in Blood, was made the same way: Gemini orchestrated and DeepSeek coded, as <a href="https://clickhouse.com/blog/a-database-written-in-blood">its author describes</a>.</p>
+  <p class="aside">Neither project used gemseek or is connected to it.</p>
+</section>
+
+<section class="apps" id="apps">
+  <div class="wrap">
+    <h2>On your desk, and in your pocket</h2>
+    <img class="shot" src="/app.webp" width="2400" height="1440" loading="lazy" alt="The gemseek app, with the task “Port the date helpers to TypeScript and keep the tests green” typed in and Gemini 4 Neon chosen as the model.">
+    <dl>
+      <div><dt>Windows, Mac and Linux</dt><dd>The whole harness in a window. Ubuntu gets its own package, and other distributions an AppImage.</dd></div>
+      <div><dt>Terminal and browser</dt><dd><code>gemseek run</code> does one task. <code>gemseek web</code> opens the same app in your browser.</dd></div>
+      <div><dt>Android and iOS</dt><dd>Companion apps. They open the gemseek on your computer, so your files and keys stay there.</dd></div>
+    </dl>
+    <p>This is an early version. The apps are not signed or in the stores yet, so for now you <a href="https://github.com/onyxtide/gemseek#apps">build them or take a test build</a>.</p>
+  </div>
+</section>
+
+<section class="limits wrap">
+  <h2>You set the limits</h2>
+  <dl>
+    <div><dt>A budget</dt><dd>gemseek estimates what it spends and stops new model requests at $5. You choose the amount.</dd></div>
+    <div><dt>What agents may touch</dt><dd>They write only inside your project unless you allow more. Read-only is one option away.</dd></div>
+    <div><dt>A second computer</dt><dd>Connect a <a href="https://github.com/onyxtide/gemseek/blob/main/docs/computer.md">Linux machine on your own Cloudflare account</a> for code you would rather not run on yours.</dd></div>
+  </dl>
+</section>
+
+<section class="account wrap">
+  <h2>It never asks for your Google login</h2>
+  <div>
+    <p>gemseek uses a Gemini API key and nothing else. <a href="https://antigravity.google/terms">Antigravity’s terms</a> prohibit using its sign-in inside other software, and people <a href="https://github.com/pingdotgg/t3code/issues/40713">have reported</a> <a href="https://github.com/pingdotgg/t3code/issues/41536">suspended accounts</a> after doing so. gemseek refuses those routes in code.</p>
+    <p>There is no gemseek account and no analytics, in the apps or on this page. Your prompts and code go from your computer to Google and DeepSeek under your own keys.</p>
+  </div>
+</section>
+
+<section class="start wrap" id="start">
+  <h2>Start with two keys</h2>
+  <div>
+    <p>Get one from <a href="https://aistudio.google.com/apikey">Google AI Studio</a> and one from the <a href="https://platform.deepseek.com/api_keys">DeepSeek platform</a>. Each company bills you for its own model. The default Gemini model has no free tier.</p>
+    <p>You also need <a href="https://nodejs.org">Node.js</a> 24.22.3 or a later version 24.</p>
+  </div>
+  <pre tabindex="0" aria-label="Commands to install gemseek"><code>git clone https://github.com/onyxtide/gemseek.git
+cd gemseek
+npm ci
+npm link --workspace gemseek
+
+export GEMINI_API_KEY=...
+export DEEPSEEK_API_KEY=...
+
+cd ~/my-project
+gemseek web</code></pre>
+</section>
+</main>
+
+<footer class="wrap">
+  <p>gemseek is an independent open-source project under the Apache License 2.0, built on <a href="https://github.com/deepseek-ai/deepseek-harness">DeepSeek Harness</a>. It is not affiliated with or endorsed by Google, DeepSeek, Anomaly, ClickHouse or Cloudflare. Gemini and Antigravity are trademarks of Google LLC. Other names belong to their owners.</p>
+  <p>Model output can be wrong. Review it before you use it.</p>
+  <ul>
+    <li><a href="https://github.com/onyxtide/gemseek/blob/main/LICENSE">License</a></li>
+    <li><a href="https://github.com/onyxtide/gemseek/blob/main/PRIVACY.md">Privacy</a></li>
+    <li><a href="https://github.com/onyxtide/gemseek/blob/main/TRADEMARKS.md">Trademarks</a></li>
+    <li><a href="https://github.com/onyxtide/gemseek/blob/main/SECURITY.md">Security</a></li>
+    <li><a href="https://github.com/onyxtide/gemseek/blob/main/THIRD_PARTY_NOTICES.md">Third-party notices</a></li>
+  </ul>
+</footer>
+
+</div>
+</body>
+</html>

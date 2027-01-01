@@ -15,6 +15,10 @@ gemseek installs the packages below from npm, unmodified. The desktop apps conta
 - **Kotlin** standard library (Apache-2.0) is part of the Android app.
 - The iOS app uses only Apple's system frameworks.
 
+## Website
+
+- **Gabarito** and **Atkinson Hyperlegible Next** fonts (SIL Open Font License 1.1), unmodified. The licenses are beside the fonts in `site/public/fonts/`.
+
 ## All packages
 
 ### (BSD-2-Clause AND MIT)

@@ -85,9 +85,9 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version: 24, cache: npm }
       - run: npm ci --no-audit --no-fund
-      - name: Build, unit tests and lint
+      - name: Build and unit tests
         working-directory: apps/android
-        run: ./gradlew --no-daemon assembleDebug assembleRelease testDebugUnitTest lintDebug
+        run: ./gradlew assembleDebug assembleRelease testDebugUnitTest
       - uses: actions/upload-artifact@v7
         with:
           name: gemseek-Android
@@ -108,7 +108,11 @@ jobs:
         run: |
           node packages/gemseek/bin/gemseek.js web --no-open --port 3099 -C "$RUNNER_TEMP" > server.log 2>&1 &
           adb reverse tcp:3099 tcp:3099
-          cd apps/android && ./gradlew --no-daemon connectedDebugAndroidTest
+          cd apps/android && ./gradlew connectedDebugAndroidTest
+      - name: Lint
+        if: ${{ !cancelled() }}
+        working-directory: apps/android
+        run: ./gradlew lintDebug || { cat app/build/reports/lint-results-debug.txt; exit 1; }
       - name: Keep what failed
         if: failure()
         run: |

@@ -17,7 +17,8 @@
             android:layout_height="48dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingStart="16dp">
+            android:paddingStart="16dp"
+            android:paddingEnd="0dp">
 
             <TextView
                 android:id="@+id/computer"
@@ -25,7 +26,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:ellipsize="middle"
-                android:singleLine="true"
+                android:maxLines="1"
                 android:textColor="@color/quiet"
                 android:textSize="14sp" />
 

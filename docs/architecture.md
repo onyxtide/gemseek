@@ -25,6 +25,7 @@ you ── gemseek run / web / desktop / phone
 | `packages/gemseek/plugins/brand` | Name, mark and colours in the app |
 | `apps/desktop` | Electron window around the same server |
 | `apps/android`, `apps/ios` | Phone apps that open the gemseek on your computer |
+| `site` | The gemseek.app home page |
 | `brand`, `scripts/mark.js` | Original artwork, and the code that draws it |
 
 ## Decisions

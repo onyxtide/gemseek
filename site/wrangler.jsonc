@@ -1,0 +1,9 @@
+// Deploy with `npx wrangler deploy` from this folder. It serves static files and runs no code.
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "gemseek-site",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public", "not_found_handling": "404-page" },
+  "workers_dev": false,
+  "routes": [{ "pattern": "gemseek.app", "custom_domain": true }]
+}

@@ -20,7 +20,12 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    lint { warningsAsErrors = true; disable += listOf("GradleDependency", "AndroidGradlePluginVersion", "OldTargetApi") }
+    lint {
+        warningsAsErrors = true
+        // New releases must not break a build, and UseKtx asks for a library that the app does without.
+        disable += listOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion", "OldTargetApi", "UseKtx")
+        textReport = true
+    }
     packaging { resources.excludes += "META-INF/{AL2.0,LGPL2.1}" }
 }
 

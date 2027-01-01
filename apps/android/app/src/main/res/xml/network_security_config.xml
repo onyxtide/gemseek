@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<network-security-config>
+<network-security-config xmlns:tools="http://schemas.android.com/tools">
     <base-config cleartextTrafficPermitted="false">
         <trust-anchors>
             <certificates src="system" />
-            <!-- A person's own certificate authority, for a computer on a private network. -->
-            <certificates src="user" />
+            <!-- A computer on a private network can have a certificate from its owner's own authority. -->
+            <certificates src="user" tools:ignore="AcceptsUserCertificates" />
         </trust-anchors>
     </base-config>
     <domain-config cleartextTrafficPermitted="true">

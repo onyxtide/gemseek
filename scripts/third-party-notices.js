@@ -39,6 +39,10 @@ gemseek installs the packages below from npm, unmodified. The desktop apps conta
 - **Electron** (MIT), which contains Chromium and Node.js, runs the desktop apps. Its full notices are in \`LICENSES.chromium.html\` in each app. Source code: https://github.com/electron/electron
 - **Kotlin** standard library (Apache-2.0) is part of the Android app.
 - The iOS app uses only Apple's system frameworks.
+
+## Website
+
+- **Gabarito** and **Atkinson Hyperlegible Next** fonts (SIL Open Font License 1.1), unmodified. The licenses are beside the fonts in \`site/public/fonts/\`.
 `
 
 /** @returns {{ name: string, version: string, license: string }[]} runtime packages in one lockfile. */
