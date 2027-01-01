@@ -35,9 +35,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: Windows x64, os: windows-latest, app: 'dist/win-unpacked/gemseek.exe', file: 'dist/*.exe' }
-          - { name: Mac Apple silicon, os: macos-latest, app: 'dist/mac-arm64/gemseek.app/Contents/MacOS/gemseek', file: 'dist/*.dmg' }
-          - { name: Mac Intel, os: macos-15-intel, app: 'dist/mac/gemseek.app/Contents/MacOS/gemseek', file: 'dist/*.dmg' }
+          - { name: Windows x64, os: windows-latest, app: 'dist/win-unpacked/gemseek.exe' }
+          - { name: Mac Apple silicon, os: macos-latest, app: 'dist/mac-arm64/gemseek.app/Contents/MacOS/gemseek' }
+          - { name: Ubuntu x64, os: ubuntu-24.04, app: '' }
+          - { name: Mac Intel, os: macos-15-intel, app: 'dist/mac/gemseek.app/Contents/MacOS/gemseek' }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     defaults:
@@ -50,10 +51,105 @@ jobs:
       - run: npm run runtime
       - run: npm run dist
       - name: Run a job in the packaged app
+        if: runner.os != 'Linux'
         run: GEMSEEK_APP="$PWD/${{ matrix.app }}" npm test
+      - name: Install the Ubuntu package and run a job in it
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ./dist/*.deb
+          GEMSEEK_SANDBOX=1 GEMSEEK_APP=/opt/gemseek/gemseek-desktop xvfb-run -a npm test
+      - name: Run a job in the AppImage
+        if: runner.os == 'Linux'
+        run: APPIMAGE_EXTRACT_AND_RUN=1 GEMSEEK_APP="$(ls "$PWD"/dist/*.AppImage)" xvfb-run -a npm test
       - uses: actions/upload-artifact@v7
         with:
           name: gemseek-${{ runner.os }}-${{ runner.arch }}
-          path: apps/desktop/${{ matrix.file }}
+          path: |
+            apps/desktop/dist/*.exe
+            apps/desktop/dist/*.dmg
+            apps/desktop/dist/*.deb
+            apps/desktop/dist/*.AppImage
           if-no-files-found: error
           retention-days: 14
+
+  android:
+    name: Android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      JAVA_HOME: /usr/lib/jvm/temurin-21-jdk-amd64
+      IMAGE: system-images;android-36;google_apis;x86_64
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - name: Build, unit tests and lint
+        working-directory: apps/android
+        run: ./gradlew --no-daemon assembleDebug assembleRelease testDebugUnitTest lintDebug
+      - uses: actions/upload-artifact@v7
+        with:
+          name: gemseek-Android
+          path: apps/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+      - name: Start an emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          (yes || true) | sdkmanager --install emulator "$IMAGE" > /dev/null
+          echo no | avdmanager create avd --name phone --package "$IMAGE" --device pixel_7
+          nohup emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
+          timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+      - name: Connect the app to a running gemseek
+        run: |
+          node packages/gemseek/bin/gemseek.js web --no-open --port 3099 -C "$RUNNER_TEMP" > server.log 2>&1 &
+          adb reverse tcp:3099 tcp:3099
+          cd apps/android && ./gradlew --no-daemon connectedDebugAndroidTest
+      - name: Keep what failed
+        if: failure()
+        run: |
+          adb exec-out screencap -p > screen.png || true
+          adb logcat -d -t 2000 > logcat.txt || true
+          tail -20 emulator.log || true
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: android-failure
+          path: |
+            screen.png
+            logcat.txt
+            apps/android/app/build/reports
+
+  ios:
+    name: iOS
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - run: brew install --quiet xcodegen
+      - name: Build, and connect the app to a running gemseek
+        run: |
+          node packages/gemseek/bin/gemseek.js web --no-open --port 3099 -C "$RUNNER_TEMP" > server.log 2>&1 &
+          cd apps/ios
+          xcodegen --quiet
+          xcodebuild test -project Gemseek.xcodeproj -scheme Gemseek -destination 'platform=iOS Simulator,name=iPhone 17' \
+            -resultBundlePath results.xcresult -derivedDataPath derived CODE_SIGNING_ALLOWED=NO -quiet
+      - name: Check the build for devices
+        working-directory: apps/ios
+        run: xcodebuild build -project Gemseek.xcodeproj -scheme Gemseek -configuration Release -destination 'generic/platform=iOS' -derivedDataPath derived CODE_SIGNING_ALLOWED=NO -quiet
+      - name: Export screenshots
+        if: always()
+        run: xcrun xcresulttool export attachments --path apps/ios/results.xcresult --output-path screenshots || true
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ios-screenshots
+          path: screenshots
+          if-no-files-found: ignore

@@ -5,6 +5,7 @@
   "private": true,
   "description": "Gemini plans and checks. DeepSeek workers write the code.",
   "author": "The gemseek contributors",
+  "repository": { "type": "git", "url": "git+https://github.com/onyxtide/gemseek.git", "directory": "apps/desktop" },
   "homepage": "https://github.com/onyxtide/gemseek",
   "license": "Apache-2.0",
   "type": "module",

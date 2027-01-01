@@ -16,6 +16,10 @@ extraResources:
   - from: runtime
     to: runtime
     filter: ['**/*']
+  # electron-builder leaves a top-level node_modules folder out of a copy unless it is named itself.
+  - from: runtime/node_modules
+    to: runtime/node_modules
+    filter: ['**/*']
   - from: ../../LICENSE
     to: LICENSE
 artifactName: gemseek-${version}-${os}-${arch}.${ext}
@@ -35,6 +39,12 @@ mac:
   identity: '-'
   hardenedRuntime: false
 linux:
-  target: [AppImage]
+  target: [deb, AppImage]
   icon: build/icon.png
   category: Development
+  synopsis: Gemini plans and checks. DeepSeek workers write the code.
+  maintainer: The gemseek contributors <noreply@github.com>
+deb:
+  compression: gz
+  # The stricter of the two sandboxes that agents' commands can run in. Without it the harness uses Landlock.
+  recommends: [bubblewrap]

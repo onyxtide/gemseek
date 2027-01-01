@@ -14,7 +14,7 @@ import { COLORS, markElements, PATHS } from './mark.js'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const PLUGIN = 'packages/gemseek/plugins/brand/client.js'
-const svg = (body, viewBox = '0 0 64 64') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}">${body}</svg>\n`
+const svg = body => `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">${body}</svg>\n`
 const light = markElements(COLORS.rind, COLORS.core)
 const dark = markElements(COLORS.rindOnDark, COLORS.coreOnDark)
 /** The mark on its ground. `scale` leaves room for the masks that phones apply. */
@@ -47,6 +47,8 @@ const outputs = {
   'brand/icon.svg': icon(0.68),
   'brand/icon-desktop.svg': desktop,
   'apps/desktop/build/mark-on-dark.svg': svg(dark),
+  'apps/ios/Gemseek/Assets.xcassets/Mark.imageset/mark.svg': svg(light),
+  'apps/ios/Gemseek/Assets.xcassets/Mark.imageset/mark-dark.svg': svg(dark),
   'apps/android/app/src/main/res/drawable/ic_launcher_foreground.xml': ANDROID_FOREGROUND,
   // The browser plugin is a classic script without imports, so its copy of the data is written in place.
   [PLUGIN]: readFileSync(join(ROOT, PLUGIN), 'utf8')

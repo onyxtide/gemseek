@@ -7,3 +7,7 @@ apps/android/**/build/
 .DS_Store
 *.xcodeproj/
 local.properties
+apps/ios/Generated/
+apps/ios/derived/
+apps/ios/results.xcresult/
+apps/android/local.properties

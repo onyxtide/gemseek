@@ -1,5 +1,5 @@
 /**
- * The gemseek desktop app for Windows and Mac.
+ * The gemseek desktop app for Windows, Mac and Linux.
  *
  * It starts the same local server as `gemseek web`, on a free port that only
  * this computer can reach, and shows it in a window. The server stops when the

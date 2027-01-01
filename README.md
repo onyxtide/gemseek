@@ -2,7 +2,7 @@
 
 # gemseek
 
-A Gemini model plans, delegates and checks. A swarm of DeepSeek workers writes the code. gemseek is an open-source harness for that pair, with a command line, a browser app, desktop apps for Windows and Mac, and companion apps for Android and iOS.
+A Gemini model plans, delegates and checks. A swarm of DeepSeek workers writes the code. gemseek is an open-source harness for that pair, with a command line, a browser app, desktop apps for Windows, Mac and Linux, and companion apps for Android and iOS.
 
 It is built on [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness). It is an independent project, not affiliated with or endorsed by Google or DeepSeek.
 
@@ -54,7 +54,7 @@ gemseek web                            # the app, in your browser
 
 | App | What it is | Get it |
 | --- | --- | --- |
-| Windows, Mac | The whole harness in a window | [Build it](apps/desktop/README.md), or take the test build from the latest [CI run](https://github.com/onyxtide/gemseek/actions/workflows/ci.yml) |
+| Windows, Mac, Linux | The whole harness in a window | [Build it](apps/desktop/README.md), or take the test build from the latest [CI run](https://github.com/onyxtide/gemseek/actions/workflows/ci.yml) |
 | Android, iOS | A companion for the gemseek that runs on your computer | [Android](apps/android/README.md), [iOS](apps/ios/README.md), [how to connect](docs/phone.md) |
 
 The builds are not signed yet, so each system warns you before it opens one.

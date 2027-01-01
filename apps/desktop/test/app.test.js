@@ -28,7 +28,8 @@ before(async () => {
     args: [
       ...packaged === undefined ? [APP] : [],
       `--user-data-dir=${profile}`,
-      ...process.platform === 'linux' ? ['--no-sandbox'] : [],
+      // An installed app brings the system permission that Chromium's sandbox needs. The source does not.
+      ...process.platform === 'linux' && !process.env.GEMSEEK_SANDBOX ? ['--no-sandbox'] : [],
     ],
     env: { ...process.env, NODE_OPTIONS: '', ...scenario.env, GEMSEEK_WORKSPACE: scenario.workspace },
   })
@@ -40,7 +41,9 @@ after(async () => {
 })
 
 test('the window opens the app under the gemseek name', async () => {
-  await page.getByText('Give the swarm a job').waitFor({ timeout: 60_000 })
+  const failure = page.locator('#detail:not(:empty)')
+  await page.getByText('Give the swarm a job').or(failure).first().waitFor({ timeout: 60_000 })
+  assert.equal(await failure.count(), 0, await page.innerText('body'))
   assert.equal(await page.title(), 'gemseek')
   assert.equal(new URL(page.url()).hostname, '127.0.0.1')
   if (process.env.SCREENSHOT) await page.screenshot({ path: process.env.SCREENSHOT })
