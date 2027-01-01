@@ -22,8 +22,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: 24, cache: npm }
       - run: npm ci --no-audit --no-fund
       - run: npm test
@@ -43,15 +43,15 @@ jobs:
     defaults:
       run: { working-directory: apps/desktop, shell: bash }
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: 24, cache: npm, cache-dependency-path: '**/package-lock.json' }
       - run: npm ci --no-audit --no-fund
       - run: npm run runtime
       - run: npm run dist
       - name: Run a job in the packaged app
         run: GEMSEEK_APP="$PWD/${{ matrix.app }}" npm test
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: gemseek-${{ runner.os }}-${{ runner.arch }}
           path: apps/desktop/${{ matrix.file }}
