@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    name: Core (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npm run check
+
+  desktop:
+    name: Desktop (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Windows x64, os: windows-latest, app: 'dist/win-unpacked/gemseek.exe', file: 'dist/*.exe' }
+          - { name: Mac Apple silicon, os: macos-latest, app: 'dist/mac-arm64/gemseek.app/Contents/MacOS/gemseek', file: 'dist/*.dmg' }
+          - { name: Mac Intel, os: macos-15-intel, app: 'dist/mac/gemseek.app/Contents/MacOS/gemseek', file: 'dist/*.dmg' }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    defaults:
+      run: { working-directory: apps/desktop, shell: bash }
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24, cache: npm, cache-dependency-path: '**/package-lock.json' }
+      - run: npm ci --no-audit --no-fund
+      - run: npm run runtime
+      - run: npm run dist
+      - name: Run a job in the packaged app
+        run: GEMSEEK_APP="$PWD/${{ matrix.app }}" npm test
+      - uses: actions/upload-artifact@v6
+        with:
+          name: gemseek-${{ runner.os }}-${{ runner.arch }}
+          path: apps/desktop/${{ matrix.file }}
+          if-no-files-found: error
+          retention-days: 14

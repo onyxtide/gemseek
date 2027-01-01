@@ -1,0 +1,23 @@
+{
+  "name": "gemseek-desktop",
+  "productName": "gemseek",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Gemini plans and checks. DeepSeek workers write the code.",
+  "author": "The gemseek contributors",
+  "homepage": "https://github.com/onyxtide/gemseek",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "main.js",
+  "scripts": {
+    "runtime": "node scripts/build-runtime.js",
+    "start": "electron .",
+    "test": "node --test --test-timeout=120000 \"test/*.test.js\"",
+    "dist": "electron-builder --publish never"
+  },
+  "devDependencies": {
+    "electron": "44.11.5",
+    "electron-builder": "26.18.0",
+    "playwright-core": "1.66.1"
+  }
+}
