@@ -45,7 +45,10 @@ targets:
       - Tests
       - { path: ../address-cases.tsv, buildPhase: resources }
     dependencies: [{ target: Gemseek }]
-    settings: { GENERATE_INFOPLIST_FILE: YES }
+    settings:
+      GENERATE_INFOPLIST_FILE: YES
+      # The app's file name is lower case, unlike its target.
+      TEST_HOST: $(BUILT_PRODUCTS_DIR)/gemseek.app/gemseek
   GemseekUITests:
     type: bundle.ui-testing
     platform: iOS

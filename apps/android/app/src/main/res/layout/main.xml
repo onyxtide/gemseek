@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The root view stays, because the code pads it to keep clear of the system bars. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/root"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    tools:ignore="MergeRootFrame">
 
     <LinearLayout
         android:id="@+id/session"
@@ -95,13 +98,11 @@
                 android:id="@id/address"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="@string/address_hint"
                 android:imeOptions="actionGo"
                 android:importantForAutofill="no"
                 android:inputType="textUri"
                 android:minHeight="52dp"
-                android:textColor="@color/ink"
-                android:textColorHint="@color/quiet" />
+                android:textColor="@color/ink" />
 
             <TextView
                 android:id="@+id/problem"

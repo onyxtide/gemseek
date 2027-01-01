@@ -80,6 +80,8 @@ jobs:
     env:
       JAVA_HOME: /usr/lib/jvm/temurin-21-jdk-amd64
       IMAGE: system-images;android-36;google_apis;x86_64
+      # avdmanager and the emulator otherwise look in different folders on this image.
+      ANDROID_AVD_HOME: /home/runner/.android/avd
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -101,9 +103,10 @@ jobs:
           sudo udevadm trigger --name-match=kvm
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
           (yes || true) | sdkmanager --install emulator "$IMAGE" > /dev/null
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | avdmanager create avd --name phone --package "$IMAGE" --device pixel_7
           nohup emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
-          timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { cat emulator.log; exit 1; }
       - name: Connect the app to a running gemseek
         run: |
           node packages/gemseek/bin/gemseek.js web --no-open --port 3099 -C "$RUNNER_TEMP" > server.log 2>&1 &
