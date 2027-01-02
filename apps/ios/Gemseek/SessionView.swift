@@ -87,6 +87,15 @@ struct WebPage: UIViewRepresentable {
             return nil
         }
 
+        /// The page of the person's computer may use the microphone, for dictation. iOS asks the person the first time.
+        func webView(_ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin,
+                     initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType,
+                     decisionHandler: @escaping @MainActor (WKPermissionDecision) -> Void) {
+            let asking = URL(string: "\(origin.protocol)://\(origin.host)\(origin.port == 0 ? "" : ":\(origin.port)")")
+            let ours = frame.isMainFrame && asking.flatMap(Address.origin(of:)) == address.origin
+            decisionHandler(ours && type == .microphone ? .grant : .deny)
+        }
+
         func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
             let code = (error as? URLError)?.code
             if code == .cancelled || (error as NSError).domain == "WebKitErrorDomain" { return }

@@ -59,6 +59,8 @@ gemseek web                            # the app, in your browser
 
 The apps are not signed yet, so each system warns you before it opens one. [How to open them](apps/desktop/README.md#unsigned-builds).
 
+You can [dictate messages](docs/dictation.md) in 75 languages. Your computer recognizes the speech itself.
+
 You can also [add a remote Linux computer](docs/computer.md) for the agents, on your own Cloudflare account.
 
 ## Your Google account is safe from this

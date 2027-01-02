@@ -28,6 +28,8 @@ before(async () => {
     args: [
       ...packaged === undefined ? [APP] : [],
       `--user-data-dir=${profile}`,
+      // A microphone that plays a beep, so that no real one is needed.
+      '--use-fake-device-for-media-stream',
       // An installed app brings the system permission that Chromium's sandbox needs. The source does not.
       ...process.platform === 'linux' && !process.env.GEMSEEK_SANDBOX ? ['--no-sandbox'] : [],
     ],
@@ -51,6 +53,26 @@ test('the window opens the app under the gemseek name', async () => {
 
 test('the page cannot reach Node.js', async () => {
   assert.equal(await page.evaluate(() => typeof globalThis.require + typeof globalThis.process), 'undefinedundefined')
+})
+
+test('the page may use the microphone and not the camera', async () => {
+  const record = wanted => page.evaluate(wanted =>
+    navigator.mediaDevices.getUserMedia(wanted).then(() => 'allowed', error => error.name), wanted)
+  assert.equal(await record({ video: true }), 'NotAllowedError')
+  assert.equal(await record({ audio: true, video: true }), 'NotAllowedError')
+  const inFrame = await page.evaluate(() => {
+    const frame = document.body.appendChild(document.createElement('iframe'))
+    return frame.contentWindow.navigator.mediaDevices.getUserMedia({ audio: true })
+      .then(() => 'allowed', error => error.name).finally(() => frame.remove())
+  })
+  assert.equal(inFrame, 'NotAllowedError', 'a frame inside the page may not record')
+  // A Mac would ask the person here.
+  if (process.platform !== 'darwin') assert.equal(await record({ audio: true }), 'allowed')
+})
+
+test('the microphone button offers the setup of dictation', async () => {
+  // The button has another name until the server has reported what is set up.
+  await page.getByRole('button', { name: 'Open voice input setup' }).waitFor({ timeout: 30_000 })
 })
 
 test('a job runs from the window to the workspace', async () => {

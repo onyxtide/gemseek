@@ -15,6 +15,11 @@ gemseek installs the packages below from npm, unmodified. The desktop apps conta
 - **Kotlin** standard library (Apache-2.0) is part of the Android app.
 - The iOS app uses only Apple's system frameworks.
 
+## Dictation
+
+- **tinyasr** (Apache-2.0, https://github.com/dkaraush/tinyasr) recognizes speech. It is built unmodified from source as `packages/gemseek/plugins/dictation/tinyasr.wasm`, with its license beside it. `scripts/build-dictation.js` names the commit. The build contains parts of the **Rust standard library** (MIT or Apache-2.0).
+- gemseek does not contain the models. When a person sets dictation up, it downloads them from https://huggingface.co/TelegramMessenger/TinyASR: **TinyASR** and **tinylid** (Apache-2.0), trained on YODAS recordings (CC BY 3.0), where tinylid is made from the encoder of OpenAI's **Whisper** (MIT); and **Silero VAD** (MIT).
+
 ## Website
 
 - **Gabarito** and **Atkinson Hyperlegible Next** fonts (SIL Open Font License 1.1), unmodified. The licenses are beside the fonts in `site/public/fonts/`.
