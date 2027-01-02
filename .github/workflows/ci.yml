@@ -36,10 +36,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: Windows x64, os: windows-latest, app: 'dist/win-unpacked/gemseek.exe' }
-          - { name: Mac Apple silicon, os: macos-latest, app: 'dist/mac-arm64/gemseek.app/Contents/MacOS/gemseek' }
-          - { name: Ubuntu x64, os: ubuntu-24.04, app: '' }
-          - { name: Mac Intel, os: macos-15-intel, app: 'dist/mac/gemseek.app/Contents/MacOS/gemseek' }
+          - { name: Windows x64, os: windows-latest }
+          - { name: Mac Apple silicon, os: macos-latest }
+          - { name: Ubuntu x64, os: ubuntu-24.04 }
+          - { name: Mac Intel, os: macos-15-intel }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     defaults:
@@ -51,25 +51,51 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run runtime
       - name: Make the installers
+        env:
+          # Without this, a pull request builds an unsigned Mac app, which is not what a release ships. No certificate is involved.
+          CSC_FOR_PULL_REQUEST: 'true'
         run: |
           if [ "$RUNNER_OS" = macOS ]; then
-            # The signing step opens every file in the app at once, more than 40,000 of them.
+            # The signing step opens every file in the app at once.
             sudo sysctl -w kern.maxfiles=524288 kern.maxfilesperproc=262144
             ulimit -n 262144
           fi
           npm run dist
-      - name: Run a job in the packaged app
-        if: runner.os != 'Linux'
-        run: GEMSEEK_APP="$PWD/${{ matrix.app }}" npm test
+      - name: Install with the Windows installer and run a job in it
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $folder = "$env:LOCALAPPDATA\Programs\gemseek"
+          ./test/windows-installer.ps1 dist\gemseek-windows-x64.exe
+          # The last page of the installer opens the app.
+          for ($i = 0; $i -lt 60 -and -not (Get-Process gemseek -ErrorAction Ignore); $i++) { Start-Sleep 1 }
+          if (-not (Get-Process gemseek -ErrorAction Ignore)) { throw 'The installer did not open the app.' }
+          Get-Process gemseek | Stop-Process -Force
+          $env:GEMSEEK_APP = "$folder\gemseek.exe"
+          npm test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Start-Process "$folder\Uninstall gemseek.exe" -ArgumentList '/S', "_?=$folder" -Wait
+          if (Test-Path "$folder\resources") { throw 'The uninstaller left the app behind.' }
+      - name: Install from the disk image and run a job in it
+        if: runner.os == 'macOS'
+        run: |
+          hdiutil attach -nobrowse -readonly -mountpoint /tmp/gemseek dist/*.dmg
+          cp -R /tmp/gemseek/gemseek.app /Applications/
+          hdiutil detach /tmp/gemseek
+          codesign --verify --deep --strict /Applications/gemseek.app
+          GEMSEEK_APP=/Applications/gemseek.app/Contents/MacOS/gemseek npm test
       - name: Install the Ubuntu package and run a job in it
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq ./dist/*.deb
           GEMSEEK_SANDBOX=1 GEMSEEK_APP=/opt/gemseek/gemseek-desktop xvfb-run -a npm test
-      - name: Run a job in the AppImage
+      - name: Run a job in the AppImage on a system without the old FUSE library
         if: runner.os == 'Linux'
-        run: APPIMAGE_EXTRACT_AND_RUN=1 GEMSEEK_APP="$(ls "$PWD"/dist/*.AppImage)" xvfb-run -a npm test
+        run: |
+          sudo apt-get purge -y -qq libfuse2t64 || true
+          # The AppImage decides by itself whether Chromium's sandbox can run.
+          GEMSEEK_SANDBOX=1 GEMSEEK_APP="$PWD/dist/gemseek-linux-x64.AppImage" xvfb-run -a npm test
       - uses: actions/upload-artifact@v7
         with:
           name: gemseek-${{ runner.os }}-${{ runner.arch }}

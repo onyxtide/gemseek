@@ -6,14 +6,15 @@
  * app quits.
  * @module gemseek-desktop
  */
-import { app, BrowserWindow, dialog, Menu, shell, systemPreferences } from 'electron'
+import { app, BrowserWindow, dialog, Menu, session, shell, systemPreferences } from 'electron'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { startServer } from './lib/server.js'
 import { readShellEnvironment } from './lib/shell-environment.js'
 
-const RUNTIME = app.isPackaged ? join(process.resourcesPath, 'runtime') : join(import.meta.dirname, 'runtime')
+const RUNTIME = app.isPackaged ? join(process.resourcesPath, 'runtime', 'app.asar') : join(import.meta.dirname, 'runtime')
+const NOTICES = join(app.isPackaged ? process.resourcesPath : RUNTIME, 'THIRD_PARTY_NOTICES.md')
 const STATUS_PAGE = join(import.meta.dirname, 'status.html')
 const GROUND = '#0D2B24'
 
@@ -45,7 +46,6 @@ function createWindow() {
     title: 'gemseek', backgroundColor: GROUND,
     webPreferences: {
       contextIsolation: true, nodeIntegration: false, sandbox: true,
-      // Off because Chromium downloads its dictionaries from a Google server on Windows.
       spellcheck: false,
     },
   })
@@ -100,7 +100,7 @@ function setMenu() {
     submenu: [
       { label: 'gemseek on GitHub', click: () => openOutside('https://github.com/onyxtide/gemseek') },
       { label: 'Privacy', click: () => openOutside('https://github.com/onyxtide/gemseek/blob/main/PRIVACY.md') },
-      { label: 'Licenses', click: () => void shell.openPath(join(RUNTIME, 'THIRD_PARTY_NOTICES.md')) },
+      { label: 'Licenses', click: () => void shell.openPath(NOTICES) },
       ...process.platform === 'darwin' ? [] : [{ type: 'separator' }, { label: 'About gemseek', click: () => app.showAboutPanel() }],
     ],
   }
@@ -132,6 +132,8 @@ if (!app.requestSingleInstanceLock()) {
     void server.stop().finally(() => app.quit())
   })
   app.whenReady().then(() => {
+    // Without this, Chromium downloads a spelling dictionary from a Google server on Windows and Linux, even with the checker off.
+    session.defaultSession.setSpellCheckerLanguages([])
     setMenu()
     return open()
   }).catch((error) => {

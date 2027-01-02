@@ -82,6 +82,11 @@ test('a job runs from the window to the workspace', async () => {
   await page.keyboard.press('Enter')
   await page.getByText('Both files are written and checked.').waitFor({ timeout: 60_000 })
   assert.deepEqual(readdirSync(scenario.workspace).sort(), ['alpha.txt', 'beta.txt'])
+  for (const name of ['alpha', 'beta']) {
+    const [, search, command] = scenario.workerResults[name]
+    assert.match(search, new RegExp(`${name}\\.txt`), 'the app found its search program')
+    assert.match(command, new RegExp(`shell-${name}`), 'the app ran a command')
+  }
 })
 
 test('quitting stops the server', async () => {
