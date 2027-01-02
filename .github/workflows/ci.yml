@@ -50,7 +50,14 @@ jobs:
         with: { node-version: 24, cache: npm, cache-dependency-path: '**/package-lock.json' }
       - run: npm ci --no-audit --no-fund
       - run: npm run runtime
-      - run: npm run dist
+      - name: Make the installers
+        run: |
+          if [ "$RUNNER_OS" = macOS ]; then
+            # The signing step opens every file in the app at once, more than 40,000 of them.
+            sudo sysctl -w kern.maxfiles=524288 kern.maxfilesperproc=262144
+            ulimit -n 262144
+          fi
+          npm run dist
       - name: Run a job in the packaged app
         if: runner.os != 'Linux'
         run: GEMSEEK_APP="$PWD/${{ matrix.app }}" npm test
