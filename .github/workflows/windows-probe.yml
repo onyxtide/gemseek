@@ -1,4 +1,4 @@
-# Temporary: measures the published Windows installer. Removed before review.
+# Temporary: compares installer builds on Windows with the virus scanner on. Removed before review.
 name: Windows probe
 on:
   push:
@@ -9,46 +9,50 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, windows-2022]
-        defender: [on, off]
-    name: ${{ matrix.os }}, defender ${{ matrix.defender }}
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
-    defaults: { run: { shell: pwsh } }
+        kind: [zip, 7z]
+    name: ${{ matrix.kind }}
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults: { run: { shell: pwsh, working-directory: apps/desktop } }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
-        with: { node-version: 24 }
-      - name: Defender
+        with: { node-version: 24, cache: npm, cache-dependency-path: '**/package-lock.json' }
+      - run: npm ci --no-audit --no-fund
+      - run: npm run runtime
+      - if: matrix.kind == '7z'
+        run: (Get-Content electron-builder.yml) -notmatch 'differentialPackage|useZip' | Set-Content electron-builder.yml
+      - run: npm run dist
+      - name: Defender on
         run: |
-          if ('${{ matrix.defender }}' -eq 'on') {
-            try {
-              Get-MpPreference | ForEach-Object { $_.ExclusionPath | Where-Object { $_ } | ForEach-Object { Remove-MpPreference -ExclusionPath $_ } }
-              Set-MpPreference -DisableRealtimeMonitoring $false -DisableIOAVProtection $false -DisableBehaviorMonitoring $false
-            } catch { "$_" }
-            Start-Sleep 10
+          Get-MpPreference | ForEach-Object { $_.ExclusionPath | Where-Object { $_ } | ForEach-Object { Remove-MpPreference -ExclusionPath $_ } }
+          Set-MpPreference -DisableRealtimeMonitoring $false -DisableIOAVProtection $false -DisableBehaviorMonitoring $false
+          Start-Sleep 10
+          "scanner on: $((Get-MpComputerStatus).RealTimeProtectionEnabled)"
+      - name: Install with the window, as a person does
+        timeout-minutes: 15
+        run: |
+          Get-Item dist\*.exe | Format-Table Name, Length
+          Get-ChildItem packed -Recurse -File | Measure-Object Length -Sum | Format-List Count, Sum
+          Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+          $A = [Windows.Automation.AutomationElement]; $T = [Windows.Automation.TreeScope]
+          $p = Start-Process dist\gemseek-windows-x64.exe -PassThru
+          $w = [Diagnostics.Stopwatch]::StartNew(); $last = ''; $start = $null
+          while ($w.Elapsed.TotalMinutes -lt 12) {
+            Start-Sleep -Milliseconds 700
+            $win = $A::RootElement.FindFirst($T::Children, [Windows.Automation.PropertyCondition]::new($A::ProcessIdProperty, $p.Id))
+            if (-not $win) { if ($p.HasExited) { break }; continue }
+            $all = $win.FindAll($T::Descendants, [Windows.Automation.Condition]::TrueCondition)
+            $text = ($all | ForEach-Object { $_.Current.ControlType.ProgrammaticName.Replace('ControlType.','') + ':' + $_.Current.Name + $(if (-not $_.Current.IsEnabled) {'(off)'}) }) -join ' | '
+            $bar = $all | Where-Object { $_.Current.ControlType -eq [Windows.Automation.ControlType]::ProgressBar } | Select-Object -First 1
+            $v = if ($bar) { try { $bar.GetCurrentPattern([Windows.Automation.RangeValuePattern]::Pattern).Current.Value } catch { '?' } }
+            if ("$text$v" -ne $last) { $last = "$text$v"; '{0,6:n1}s bar={1} {2}' -f $w.Elapsed.TotalSeconds, $v, $text.Substring(0, [Math]::Min(400, $text.Length)) }
+            $next = $all | Where-Object { $_.Current.Name -match '^(I Agree|Next|Install|Finish)' -and $_.Current.IsEnabled -and $_.Current.ControlType -eq [Windows.Automation.ControlType]::Button } | Select-Object -First 1
+            if ($next) { $n = $next.Current.Name; "        press $n"; $next.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke(); if ($n -match 'Finish') { break } }
           }
-          Get-MpComputerStatus | Format-List AMServiceEnabled,RealTimeProtectionEnabled,OnAccessProtectionEnabled,BehaviorMonitorEnabled,IoavProtectionEnabled
-          Get-MpPreference | Format-List ExclusionPath,DisableRealtimeMonitoring
-      - name: Install 0.1.0
-        run: |
-          curl.exe -sSL -o "$env:TEMP\gemseek.exe" https://github.com/onyxtide/gemseek/releases/download/v0.1.0/gemseek-windows-x64.exe
-          $w = [Diagnostics.Stopwatch]::StartNew()
-          $p = Start-Process "$env:TEMP\gemseek.exe" -ArgumentList '/S' -PassThru
-          $dir = "$env:LOCALAPPDATA\Programs"
-          while (-not $p.HasExited -and $w.Elapsed.TotalMinutes -lt 40) {
-            Start-Sleep 10
-            $tmp = Get-ChildItem $env:TEMP -Directory -Filter 'ns*.tmp' | Select-Object -First 1
-            $a = if ($tmp) { [IO.Directory]::Exists("$($tmp.FullName)\7z-out") ? [IO.Directory]::GetFiles("$($tmp.FullName)\7z-out", '*', 'AllDirectories').Length : 0 } else { 0 }
-            $i = Get-ChildItem $dir -Directory -Filter 'gemseek*' -ErrorAction SilentlyContinue | Select-Object -First 1
-            $b = if ($i) { [IO.Directory]::GetFiles($i.FullName, '*', 'AllDirectories').Length } else { 0 }
-            '{0,5:n0}s unpacked {1}, installed {2}' -f $w.Elapsed.TotalSeconds, $a, $b
-          }
-          "exited=$($p.HasExited) code=$($p.ExitCode) after $([int]$w.Elapsed.TotalSeconds)s"
-          Get-ChildItem $dir | Format-Table FullName
-      - name: First start with no keys, as a new person has it
-        working-directory: apps/desktop
-        run: |
-          $env:ELECTRON_SKIP_BINARY_DOWNLOAD = '1'
-          npm install --no-save --no-audit --no-fund --ignore-scripts playwright-core@1.66.1 2>&1 | Select-Object -Last 3
-          node scripts/probe.mjs
+          Get-ChildItem "$env:LOCALAPPDATA\Programs" | Format-Table FullName
+          Start-Sleep 5
+          Get-Process gemseek* | Format-Table Name, Id, MainWindowTitle
+          Get-Process gemseek* | Stop-Process -Force
+      - name: First start with no keys
+        run: node scripts/probe.mjs

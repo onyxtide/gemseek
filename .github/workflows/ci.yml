@@ -36,10 +36,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: Windows x64, os: windows-latest, app: 'dist/win-unpacked/gemseek.exe' }
-          - { name: Mac Apple silicon, os: macos-latest, app: 'dist/mac-arm64/gemseek.app/Contents/MacOS/gemseek' }
-          - { name: Ubuntu x64, os: ubuntu-24.04, app: '' }
-          - { name: Mac Intel, os: macos-15-intel, app: 'dist/mac/gemseek.app/Contents/MacOS/gemseek' }
+          - { name: Windows x64, os: windows-latest }
+          - { name: Mac Apple silicon, os: macos-latest }
+          - { name: Ubuntu x64, os: ubuntu-24.04 }
+          - { name: Mac Intel, os: macos-15-intel }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     defaults:
@@ -58,9 +58,29 @@ jobs:
             ulimit -n 262144
           fi
           npm run dist
-      - name: Run a job in the packaged app
-        if: runner.os != 'Linux'
-        run: GEMSEEK_APP="$PWD/${{ matrix.app }}" npm test
+      - name: Install with the Windows installer and run a job in it
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $folder = "$env:LOCALAPPDATA\Programs\gemseek"
+          $setup = Start-Process dist\gemseek-windows-x64.exe -ArgumentList '/S' -PassThru
+          $null = $setup.Handle  # Without this, PowerShell loses the exit code.
+          if (-not $setup.WaitForExit(180000)) { throw 'The installer did not finish in time.' }
+          if ($setup.ExitCode -ne 0) { throw "The installer stopped with code $($setup.ExitCode)." }
+          "Installed in $([int]($setup.ExitTime - $setup.StartTime).TotalSeconds) seconds"
+          $env:GEMSEEK_APP = "$folder\gemseek.exe"
+          npm test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Start-Process "$folder\Uninstall gemseek.exe" -ArgumentList '/S', "_?=$folder" -Wait
+          if (Test-Path "$folder\resources") { throw 'The uninstaller left the app behind.' }
+      - name: Install from the disk image and run a job in it
+        if: runner.os == 'macOS'
+        run: |
+          hdiutil attach -nobrowse -readonly -mountpoint /tmp/gemseek dist/*.dmg
+          cp -R /tmp/gemseek/gemseek.app /Applications/
+          hdiutil detach /tmp/gemseek
+          codesign --verify --deep --strict /Applications/gemseek.app
+          GEMSEEK_APP=/Applications/gemseek.app/Contents/MacOS/gemseek npm test
       - name: Install the Ubuntu package and run a job in it
         if: runner.os == 'Linux'
         run: |

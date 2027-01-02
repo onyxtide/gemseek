@@ -7,7 +7,7 @@ gemseek installs the packages below from npm, unmodified. The desktop apps conta
 ## Packages with source code obligations
 
 - **LibreOffice engine** (`@deepseek-ai/libreoffice-kit*`, MPL-2.0). Source code: https://github.com/deepseek-ai/dsh-libreoffice-kit. Each engine package also holds its source recipes and patches in `sources/` and third-party licenses in `licenses/`.
-- **libvips** (`@img/sharp-libvips-*` and the `@img/sharp-*` builds that contain it, LGPL-3.0-or-later). Source code: https://github.com/lovell/sharp-libvips and https://github.com/libvips/libvips. It is a separate shared library, so you can replace it with your own build. In a desktop app it is under `resources/runtime/node_modules/@img/`.
+- **libvips** (`@img/sharp-libvips-*` and the `@img/sharp-*` builds that contain it, LGPL-3.0-or-later). Source code: https://github.com/lovell/sharp-libvips and https://github.com/libvips/libvips. It is a separate shared library, so you can replace it with your own build. In a desktop app it is under `resources/runtime.asar.unpacked/node_modules/@img/`.
 
 ## Apps
 

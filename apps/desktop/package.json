@@ -17,6 +17,7 @@
     "dist": "electron-builder --publish never"
   },
   "devDependencies": {
+    "@electron/asar": "3.4.1",
     "electron": "44.11.5",
     "electron-builder": "26.18.0",
     "playwright-core": "1.66.1"
