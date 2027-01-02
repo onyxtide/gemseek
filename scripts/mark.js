@@ -1,13 +1,13 @@
 /**
- * Draws the gemseek mark: one core with nine segments around it, after a
- * cross-section of watermelon tourmaline. The core stands for the
- * orchestrator and the segments for the workers.
+ * Draws the gemseek mark: a cut gem. The large facet on top stands for the
+ * orchestrator. The small facets under it stand for the workers, and they
+ * meet in one point, the answer.
  *
  * All artwork is original to this repository.
  * @module scripts/mark
  */
 
-/** Brand colours, named for the two parts of the stone. */
+/** Brand colours, named for the rind and the core of watermelon tourmaline. */
 export const COLORS = {
   rind: '#1E7F63',
   core: '#DB3F76',
@@ -16,60 +16,80 @@ export const COLORS = {
   ground: '#0D2B24',
 }
 
-const CENTER = { x: 32, y: 34.5 }
+/** Outline of the whole stone on a 64 by 64 canvas. */
+const TABLE = { left: 14, right: 50, y: 8 }
+const GIRDLE = { left: 1, right: 63, y: 25 }
+const POINT = { x: 32, y: 62 }
 
-/** Corner positions of an upright triangle whose corners are `reach` from the centre. */
-function corners(reach) {
-  return [-90, 30, 150].map((degrees) => {
-    const angle = degrees * Math.PI / 180
-    return { x: CENTER.x + reach * Math.cos(angle), y: CENTER.y + reach * Math.sin(angle), angle }
+/** Move each side of a convex polygon, listed clockwise, inwards by `distance`. */
+function inset(points, distance) {
+  const sides = points.map(([x, y], i) => {
+    const [nextX, nextY] = points[(i + 1) % points.length]
+    const length = Math.hypot(nextX - x, nextY - y)
+    const dx = (nextX - x) / length
+    const dy = (nextY - y) / length
+    return { x: x - dy * distance, y: y + dx * distance, dx, dy }
+  })
+  return sides.map((side, i) => {
+    const before = sides.at(i - 1)
+    const along = ((side.x - before.x) * side.dy - (side.y - before.y) * side.dx) / (before.dx * side.dy - before.dy * side.dx)
+    return [before.x + before.dx * along, before.y + before.dy * along]
   })
 }
 
-/** Point at `t` (0 to 1) along a rounded triangle, clockwise from the middle of the top corner. */
-function pointOn(reach, radius, t) {
-  const side = reach * Math.sqrt(3)
-  const arc = radius * 2 * Math.PI / 3
-  const points = corners(reach)
-  let distance = ((t % 1) + 1) % 1 * 3 * (side + arc) + arc / 2
-  const index = Math.floor(distance / (side + arc)) % 3
-  distance -= Math.floor(distance / (side + arc)) * (side + arc)
-  const corner = points[index]
-  if (distance <= arc) {
-    const angle = corner.angle - Math.PI / 3 + distance / radius
-    return { x: corner.x + radius * Math.cos(angle), y: corner.y + radius * Math.sin(angle) }
-  }
-  const next = points[(index + 1) % 3]
-  const out = corner.angle + Math.PI / 3
-  const along = (distance - arc) / side
-  return {
-    x: corner.x + (next.x - corner.x) * along + radius * Math.cos(out),
-    y: corner.y + (next.y - corner.y) * along + radius * Math.sin(out),
-  }
+/** SVG path data for a facet: a polygon, listed clockwise, with half a `gap` cut from each side and rounded corners. */
+function facet(points, gap, radius) {
+  const inner = inset(points, gap / 2)
+  const number = value => String(Number(value.toFixed(2)))
+  return inner.map(([x, y], i) => {
+    const towards = ([toX, toY]) => {
+      const length = Math.hypot(toX - x, toY - y)
+      return [(toX - x) / length, (toY - y) / length]
+    }
+    const back = towards(inner.at(i - 1))
+    const ahead = towards(inner[(i + 1) % inner.length])
+    const halfAngle = Math.acos(back[0] * ahead[0] + back[1] * ahead[1]) / 2
+    const reach = radius / Math.tan(halfAngle)
+    const start = [x + back[0] * reach, y + back[1] * reach].map(number).join(' ')
+    const end = [x + ahead[0] * reach, y + ahead[1] * reach].map(number).join(' ')
+    return `${i === 0 ? 'M' : 'L'}${start}A${radius} ${radius} 0 0 1 ${end}`
+  }).join('') + 'Z'
 }
 
-function polyline(reach, radius, from, to, steps) {
-  const points = Array.from({ length: steps + 1 }, (_, i) => pointOn(reach, radius, from + (to - from) * i / steps))
-  return points.map(({ x, y }, i) => `${i === 0 ? 'M' : 'L'}${x.toFixed(2)} ${y.toFixed(2)}`).join('')
+/** Cut the part of the stone below the girdle into `rows` rows of triangles, listed from top left to the point. */
+function pavilion(rows, gap, radius) {
+  const corner = (row, i) => {
+    const depth = row / rows
+    const left = GIRDLE.left + (POINT.x - GIRDLE.left) * depth
+    return [left + (GIRDLE.right - GIRDLE.left) / rows * i, GIRDLE.y + (POINT.y - GIRDLE.y) * depth]
+  }
+  const facets = []
+  for (let row = 0; row < rows; row++) {
+    for (let i = 0; i < rows - row; i++) {
+      if (i > 0) facets.push(facet([corner(row, i), corner(row + 1, i), corner(row + 1, i - 1)], gap, radius))
+      facets.push(facet([corner(row, i), corner(row, i + 1), corner(row + 1, i)], gap, radius))
+    }
+  }
+  return facets
 }
 
-/** SVG path data on a 64 by 64 canvas. `segments` are stroked and `core` is filled. */
-export const PATHS = {
-  strokeWidth: 7.2,
-  core: `${polyline(8, 7.5, 0, 1, 72)}Z`,
-  segments: Array.from({ length: 9 }, (_, i) => {
-    const gap = 0.0325
-    return polyline(15, 13, (i - 0.5) / 9 + gap, (i + 0.5) / 9 - gap, 12)
-  }),
+function crown(gap, radius) {
+  return facet([[TABLE.left, TABLE.y], [TABLE.right, TABLE.y], [GIRDLE.right, GIRDLE.y], [GIRDLE.left, GIRDLE.y]], gap, radius)
 }
+
+/** SVG path data on a 64 by 64 canvas, all of it filled: one crown and nine workers. */
+export const PATHS = { crown: crown(2.6, 1.7), workers: pavilion(3, 2.4, 0.8) }
+
+/** The same stone with four workers, for sizes under about 28 pixels, where nine run together. */
+export const SMALL_PATHS = { crown: crown(3, 1.7), workers: pavilion(2, 3, 1.2) }
 
 /**
  * Render the mark as SVG elements without the outer `svg`.
- * @param {string} rind - segment colour.
- * @param {string} core - core colour.
+ * @param {string} rind - colour of the workers.
+ * @param {string} core - colour of the crown.
+ * @param {{ crown: string, workers: string[] }} [paths] - which drawing to use.
  * @returns {string} SVG elements.
  */
-export function markElements(rind, core) {
-  return `<path d="${PATHS.segments.join('')}" fill="none" stroke="${rind}" stroke-width="${PATHS.strokeWidth}" stroke-linecap="round" stroke-linejoin="round"/>`
-    + `<path d="${PATHS.core}" fill="${core}"/>`
+export function markElements(rind, core, paths = PATHS) {
+  return `<path d="${paths.workers.join('')}" fill="${rind}"/><path d="${paths.crown}" fill="${core}"/>`
 }

@@ -10,7 +10,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { COLORS, markElements, PATHS } from './mark.js'
+import { COLORS, markElements, PATHS, SMALL_PATHS } from './mark.js'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const PLUGIN = 'packages/gemseek/plugins/brand/client.js'
@@ -26,7 +26,7 @@ const icon = scale => svg(
 /** The same icon with rounded corners and a margin, for desktops that do not mask icons. */
 const desktop = svg(
   `<rect x="5" y="5" width="54" height="54" rx="12.5" fill="${COLORS.ground}"/>`
-  + `<g transform="translate(32 32) scale(.62) translate(-32 -32)">${dark}</g>`,
+  + `<g transform="translate(32 32) scale(.6) translate(-32 -32)">${dark}</g>`,
 )
 
 const androidPath = (data, attributes) => `    <path android:pathData="${data}"\n        ${attributes} />`
@@ -35,26 +35,28 @@ const ANDROID_FOREGROUND = `<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="64" android:viewportHeight="64">
-  <group android:pivotX="32" android:pivotY="32" android:scaleX=".52" android:scaleY=".52">
-${androidPath(PATHS.segments.join(''), `android:strokeColor="${COLORS.rindOnDark}" android:strokeWidth="${PATHS.strokeWidth}"\n        android:strokeLineCap="round" android:strokeLineJoin="round"`)}
-${androidPath(PATHS.core, `android:fillColor="${COLORS.coreOnDark}"`)}
+  <group android:pivotX="32" android:pivotY="32" android:scaleX=".54" android:scaleY=".54">
+${androidPath(PATHS.workers.join(''), `android:fillColor="${COLORS.rindOnDark}"`)}
+${androidPath(PATHS.crown, `android:fillColor="${COLORS.coreOnDark}"`)}
   </group>
 </vector>
 `
 
 /** The stone on the home page. Each part has a class so that the page can light it. */
-const STONE = `<svg class="stone" viewBox="2 2 60 58" role="img" aria-label="A stone with a pink core and nine green segments around it">
-${PATHS.segments.map(d => `    <path class="worker" d="${d}" fill="none" stroke-width="${PATHS.strokeWidth}" stroke-linecap="round" stroke-linejoin="round"/>`).join('\n')}
-    <path class="core" d="${PATHS.core}"/>
+const STONE = `<svg class="stone" viewBox="0 6 64 57" role="img" aria-label="A cut gem with one large pink facet on top and nine small green facets under it">
+${PATHS.workers.map(d => `    <path class="worker" d="${d}"/>`).join('\n')}
+    <path class="crown" d="${PATHS.crown}"/>
   </svg>`
 
 const outputs = {
   'site/public/mark.svg': svg(light),
+  'site/public/favicon.svg': svg(markElements(COLORS.rind, COLORS.core, SMALL_PATHS)),
   [HOME_PAGE]: readFileSync(join(ROOT, HOME_PAGE), 'utf8')
     .replace(/<!-- stone -->[\s\S]*<!-- \/stone -->/, () => `<!-- stone -->\n  ${STONE}\n  <!-- /stone -->`),
   'brand/mark.svg': svg(light),
   'brand/mark-on-dark.svg': svg(dark),
-  'brand/icon.svg': icon(0.68),
+  'brand/mark-small.svg': svg(markElements(COLORS.rind, COLORS.core, SMALL_PATHS)),
+  'brand/icon.svg': icon(0.7),
   'brand/icon-desktop.svg': desktop,
   'apps/desktop/build/mark-on-dark.svg': svg(dark),
   'apps/ios/Gemseek/Assets.xcassets/Mark.imageset/mark.svg': svg(light),
@@ -62,7 +64,7 @@ const outputs = {
   'apps/android/app/src/main/res/drawable/ic_launcher_foreground.xml': ANDROID_FOREGROUND,
   // The browser plugin is a classic script without imports, so its copy of the data is written in place.
   [PLUGIN]: readFileSync(join(ROOT, PLUGIN), 'utf8')
-    .replace(/^  const MARK = .*$/m, () => `  const MARK = ${JSON.stringify({ ...PATHS, colors: COLORS })}`),
+    .replace(/^  const MARK = .*$/m, () => `  const MARK = ${JSON.stringify({ full: PATHS, small: SMALL_PATHS, colors: COLORS })}`),
 }
 
 const check = process.argv.includes('--check')
