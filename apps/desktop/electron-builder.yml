@@ -15,10 +15,6 @@ extraResources:
   - from: packed
     to: .
     filter: ['**/*']
-  # electron-builder leaves a top-level node_modules folder out of a copy unless it is named itself.
-  - from: packed/runtime.asar.unpacked/node_modules
-    to: runtime.asar.unpacked/node_modules
-    filter: ['**/*']
   - from: ../..
     to: .
     filter: [LICENSE, NOTICE, THIRD_PARTY_NOTICES.md]
@@ -46,10 +42,15 @@ dmg:
   artifactName: gemseek-mac-${arch}.${ext}
 linux:
   target: [deb, AppImage]
+  # Lets the dock match the open window to the installed app and its icon.
+  syncDesktopName: true
   icon: build/icon.png
   category: Development
   synopsis: Gemini plans and checks. DeepSeek workers write the code.
   maintainer: The gemseek contributors <noreply@github.com>
+# The default AppImage opens only where the old libfuse2 is installed, which Ubuntu and Fedora no longer do.
+toolsets:
+  appimage: 1.0.3
 appImage:
   artifactName: gemseek-linux-x64.${ext}
 deb:

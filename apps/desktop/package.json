@@ -10,6 +10,7 @@
   "license": "Apache-2.0",
   "type": "module",
   "main": "main.js",
+  "desktopName": "gemseek-desktop.desktop",
   "scripts": {
     "runtime": "node scripts/build-runtime.js",
     "start": "electron .",

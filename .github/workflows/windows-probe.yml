@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        kind: [zip, 7z]
+        kind: [zip, 7z, upgrade]
     name: ${{ matrix.kind }}
     runs-on: windows-latest
     timeout-minutes: 40
@@ -29,6 +29,11 @@ jobs:
           Set-MpPreference -DisableRealtimeMonitoring $false -DisableIOAVProtection $false -DisableBehaviorMonitoring $false
           Start-Sleep 10
           "scanner on: $((Get-MpComputerStatus).RealTimeProtectionEnabled)"
+      - name: Install 0.1.0 first
+        if: matrix.kind == 'upgrade'
+        run: |
+          curl.exe -sSL -o "$env:TEMP\old.exe" https://github.com/onyxtide/gemseek/releases/download/v0.1.0/gemseek-windows-x64.exe
+          Start-Process "$env:TEMP\old.exe" -ArgumentList '/S' -Wait
       - name: Install with the window, as a person does
         timeout-minutes: 15
         run: |
