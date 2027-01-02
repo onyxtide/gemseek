@@ -51,9 +51,12 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run runtime
       - name: Make the installers
+        env:
+          # Without this, a pull request builds an unsigned Mac app, which is not what a release ships. No certificate is involved.
+          CSC_FOR_PULL_REQUEST: 'true'
         run: |
           if [ "$RUNNER_OS" = macOS ]; then
-            # The signing step opens every file in the app at once, more than 40,000 of them.
+            # The signing step opens every file in the app at once.
             sudo sysctl -w kern.maxfiles=524288 kern.maxfilesperproc=262144
             ulimit -n 262144
           fi
