@@ -56,7 +56,7 @@ export async function startScenario({ computer: withComputer = false } = {}) {
       .filter(({ type }) => type === 'tool_result').map(({ content }) => JSON.stringify(content))
     if (results.length === 1) {
       // Both start another program, which each app has to carry or find.
-      const shell = body.tools.find(tool => ['bash', 'powershell'].includes(tool.name))?.name
+      const shell = body.tools.find(tool => ['bash', 'pwsh'].includes(tool.name))?.name
       return {
         calls: [
           { name: 'grep', args: { pattern: name, path: workspace } },
