@@ -2,6 +2,7 @@
 <resources>
     <color name="ground">#0D2B24</color>
     <color name="rind">#1E7F63</color>
+    <color name="on_rind">#FFFFFF</color>
     <color name="page">#FFFFFF</color>
     <color name="ink">#14211D</color>
     <color name="quiet">#54655F</color>

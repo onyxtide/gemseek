@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="rind">#45C29B</color>
+    <color name="on_rind">#0D2B24</color>
     <color name="page">#151516</color>
     <color name="ink">#E8EEEB</color>
     <color name="quiet">#A3B1AB</color>
