@@ -1,0 +1,163 @@
+# The gemseek composition shared by every surface.
+#
+# Applied with `--patch` over a shipped DeepSeek Harness profile. Rows are
+# addressed by id; a patch replaces the whole `config` of the row it targets.
+
+# ── Privacy: nothing leaves the machine except model requests ───────────────
+
+# Upstream attaches the session log to official DeepSeek API requests. In this
+# composition that log holds Gemini output as well, so it stays local.
+- id: session-log-deepseek
+  config:
+    enabled: false
+
+# Upstream lists the active plugins in official DeepSeek API requests.
+- id: plugin-package-inventory-deepseek
+  config:
+    enabled: false
+
+# Upstream sends feedback telemetry to the DeepSeek Harness collector.
+- id: session-telemetry-otel
+  disabled: true
+
+- id: command-feedback
+  disabled: true
+
+# ── Sign-in: API keys only ──────────────────────────────────────────────────
+
+# No account sign-in is offered for either vendor.
+- id: llm-deepseek-account
+  disabled: true
+
+# Gemini is reached with a Gemini API key on the public Gemini API and by no
+# other route. `plugins/route-policy.js` rejects every other Google route.
+- id: llm-pi-ai
+  config:
+    providers:
+      google:
+        displayName: Google Gemini API
+        apiKeyEnv: GEMINI_API_KEY
+        reasoning: high
+        baseURL: !!js "process.env.GEMSEEK_GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta'"
+
+- insert:
+    - id: gemseek-route-policy
+      name: '../plugins/route-policy.js'
+
+    # Counts tokens per vendor and stops new requests at the spend limit.
+    - id: gemseek-spend
+      name: '../plugins/spend.js'
+      config:
+        limitUsd: !!js "Number(process.env.GEMSEEK_BUDGET_USD || 5)"
+        report: !!js "process.env.GEMSEEK_REPORT_SPEND === '1'"
+
+# ── An optional remote computer ──────────────────────────────────────────────
+
+# Off unless the person names one. See docs/computer.md.
+- insert:
+    - id: gemseek-computer
+      name: '../plugins/computer.js'
+      disabled: !!js "!process.env.GEMSEEK_COMPUTER_URL"
+      config:
+        url: !!js "process.env.GEMSEEK_COMPUTER_URL || ''"
+        token: !!js "process.env.GEMSEEK_COMPUTER_TOKEN || ''"
+
+# ── The orchestrator's model ────────────────────────────────────────────────
+
+- id: agent-default-model
+  config:
+    provider: google
+    model: !!js "process.env.GEMSEEK_ORCHESTRATOR_MODEL || 'gemini-4-neon'"
+
+# Titles are a cheap background job, so a worker model writes them.
+- id: auxiliary-model-session-title
+  config:
+    model:
+      provider: deepseek-official
+      model: !!js "process.env.GEMSEEK_WORKER_MODEL || 'deepseek-flash'"
+
+# ── The swarm ───────────────────────────────────────────────────────────────
+
+- id: subagent
+  config:
+    maxDepth: 1
+    maxActiveSubagents: !!js "Number(process.env.GEMSEEK_MAX_WORKERS || 8)"
+
+# Presets give the two roles different tools. The registry is off in the base
+# profile and on in the Web profile; gemseek needs it in both.
+- id: agent-preset-registry
+  disabled: false
+  config:
+    default: gemseek
+
+- insert:
+    - id: preset-gemseek-worker
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: gemseek-worker
+        name: Worker
+        description: A DeepSeek worker. The orchestrator starts these; you do not pick them.
+        availability: hidden
+        plugins:
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              prefix: |
+                You are a gemseek worker running on the {{model}} model. An orchestrator gave you one bounded task, and other workers are changing the same workspace at the same time.
+
+                Change only the files your task assigns to you. If the task cannot be done without touching another file, stop and report that instead of editing it.
+                Read a file before you change it. Follow the conventions you find.
+                Run the check your task names, and any narrower check that helps. Never weaken, skip or delete a check to make it pass.
+                Do not commit, push, install packages globally or change anything outside the workspace.
+
+                Finish with a short report: the files you changed, the exact commands you ran with their exit codes, and anything you could not do or did not verify. The orchestrator reads only that report.
+          - id: agent-instructions
+            name: '@deepseek-ai/dsh-agent-instructions'
+            config:
+              maxBytes: 65536
+          - id: tool-registry-native
+            name: '@deepseek-ai/dsh-tool-registry-native'
+            config:
+              allow: [read, write, edit, glob, grep, bash, pwsh, job_output, job_list, job_kill, todo_write, send_message, web_fetch, mcp__computer__code]
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+          - id: tool-fs-search
+            name: '@deepseek-ai/dsh-tool-fs-search'
+            config:
+              sampleOverCapGlobResults: false
+          - id: tool-bash
+            name: '@deepseek-ai/dsh-tool-bash'
+            disabled: !!js process.platform === 'win32'
+          - id: tool-pwsh
+            name: '@deepseek-ai/dsh-tool-pwsh'
+            disabled: !!js process.platform !== 'win32'
+          - id: tool-jobs
+            name: '@deepseek-ai/dsh-tool-jobs'
+          - id: tool-todo
+            name: '@deepseek-ai/dsh-tool-todo'
+            config:
+              allowParallelInProgress: true
+          - id: tool-subagent-control
+            name: '@deepseek-ai/dsh-tool-subagent-control'
+            config:
+              interrupt: false
+          - id: tool-web
+            name: '@deepseek-ai/dsh-tool-web'
+            config:
+              fetch: true
+              searchTimeoutMs: 60000
+          - id: compaction
+            name: cordis:group
+            group: true
+            isolate:
+              compaction: true
+              toolResultPruner: true
+            config:
+              - id: compaction-basic
+                name: '@deepseek-ai/dsh-compaction-basic'
+              - id: tool-result-pruner
+                name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
+                config:
+                  thresholdChars: 8192
+                  headChars: 4096
+                  tailChars: 1024

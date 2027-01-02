@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; script-src 'self'">
+<title>gemseek</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 20px;
+    background: #0D2B24; color: #E4F2EC; font: 15px/1.5 system-ui, sans-serif; }
+  img { width: 88px; }
+  p { margin: 0; max-width: 60ch; text-align: center; }
+  pre { margin: 0; max-width: min(80ch, 86vw); max-height: 40vh; overflow: auto; padding: 14px 16px; border-radius: 6px;
+    background: #081C17; font-size: 12px; white-space: pre-wrap; user-select: text; }
+  pre:empty { display: none; }
+</style>
+<img src="build/mark-on-dark.svg" alt="">
+<p id="message" role="status"></p>
+<pre id="detail"></pre>
+<script src="status.js"></script>
+</html>

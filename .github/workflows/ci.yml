@@ -1,0 +1,168 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    name: Core (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npm run check
+
+  desktop:
+    name: Desktop (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Windows x64, os: windows-latest, app: 'dist/win-unpacked/gemseek.exe' }
+          - { name: Mac Apple silicon, os: macos-latest, app: 'dist/mac-arm64/gemseek.app/Contents/MacOS/gemseek' }
+          - { name: Ubuntu x64, os: ubuntu-24.04, app: '' }
+          - { name: Mac Intel, os: macos-15-intel, app: 'dist/mac/gemseek.app/Contents/MacOS/gemseek' }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    defaults:
+      run: { working-directory: apps/desktop, shell: bash }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: '**/package-lock.json' }
+      - run: npm ci --no-audit --no-fund
+      - run: npm run runtime
+      - run: npm run dist
+      - name: Run a job in the packaged app
+        if: runner.os != 'Linux'
+        run: GEMSEEK_APP="$PWD/${{ matrix.app }}" npm test
+      - name: Install the Ubuntu package and run a job in it
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ./dist/*.deb
+          GEMSEEK_SANDBOX=1 GEMSEEK_APP=/opt/gemseek/gemseek-desktop xvfb-run -a npm test
+      - name: Run a job in the AppImage
+        if: runner.os == 'Linux'
+        run: APPIMAGE_EXTRACT_AND_RUN=1 GEMSEEK_APP="$(ls "$PWD"/dist/*.AppImage)" xvfb-run -a npm test
+      - uses: actions/upload-artifact@v7
+        with:
+          name: gemseek-${{ runner.os }}-${{ runner.arch }}
+          path: |
+            apps/desktop/dist/*.exe
+            apps/desktop/dist/*.dmg
+            apps/desktop/dist/*.deb
+            apps/desktop/dist/*.AppImage
+          if-no-files-found: error
+          retention-days: 14
+
+  android:
+    name: Android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      JAVA_HOME: /usr/lib/jvm/temurin-21-jdk-amd64
+      IMAGE: system-images;android-36;google_apis;x86_64
+      # avdmanager and the emulator otherwise look in different folders on this image.
+      ANDROID_AVD_HOME: /home/runner/.android/avd
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - name: Build and unit tests
+        working-directory: apps/android
+        run: ./gradlew assembleDebug assembleRelease testDebugUnitTest
+      - uses: actions/upload-artifact@v7
+        with:
+          name: gemseek-Android
+          path: apps/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+      - name: Start an emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          (yes || true) | sdkmanager --install emulator "$IMAGE" > /dev/null
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd --name phone --package "$IMAGE" --device pixel_7
+          nohup emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
+          timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { cat emulator.log; exit 1; }
+      - name: Connect the app to a running gemseek
+        run: |
+          node packages/gemseek/bin/gemseek.js web --no-open --port 3099 -C "$RUNNER_TEMP" > server.log 2>&1 &
+          adb reverse tcp:3099 tcp:3099
+          cd apps/android && ./gradlew connectedDebugAndroidTest
+      - name: Lint
+        if: ${{ !cancelled() }}
+        working-directory: apps/android
+        run: ./gradlew lintDebug || { cat app/build/reports/lint-results-debug.txt; exit 1; }
+      - name: Collect screenshots and logs
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p evidence
+          adb exec-out screencap -p > evidence/last.png || true
+          for name in refused connected; do adb pull "/data/local/tmp/$name.png" evidence/ || true; done
+          adb logcat -d -t 2000 > evidence/logcat.txt || true
+          cp server.log emulator.log evidence/ || true
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        # The screenshots are for people to look at. The test results do not depend on them.
+        continue-on-error: true
+        with:
+          name: android-evidence
+          path: |
+            evidence
+            apps/android/app/build/reports
+
+  ios:
+    name: iOS
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - run: brew install --quiet xcodegen
+      - name: Build, and connect the app to a running gemseek
+        run: |
+          node packages/gemseek/bin/gemseek.js web --no-open --port 3099 -C "$RUNNER_TEMP" > server.log 2>&1 &
+          cd apps/ios
+          xcodegen --quiet
+          xcodebuild test -project Gemseek.xcodeproj -scheme Gemseek -destination 'platform=iOS Simulator,name=iPhone 17' \
+            -resultBundlePath results.xcresult -derivedDataPath derived CODE_SIGNING_ALLOWED=NO -quiet
+      - name: Check the build for devices
+        working-directory: apps/ios
+        run: xcodebuild build -project Gemseek.xcodeproj -scheme Gemseek -configuration Release -destination 'generic/platform=iOS' -derivedDataPath derived CODE_SIGNING_ALLOWED=NO -quiet
+      - name: Export screenshots
+        if: ${{ !cancelled() }}
+        run: xcrun xcresulttool export attachments --path apps/ios/results.xcresult --output-path screenshots || true
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        # The screenshots are for people to look at. The test results do not depend on them.
+        continue-on-error: true
+        with:
+          name: ios-screenshots
+          path: screenshots
+          if-no-files-found: ignore

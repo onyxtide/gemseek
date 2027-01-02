@@ -1,0 +1,43 @@
+# One-shot runs: `gemseek run "<task>"`, applied after core.patch.yml.
+#
+# The headless runner mounts no preset for the top agent, so the orchestrator's
+# prompt and tools are set on the profile's own rows. Workers still get theirs
+# from the gemseek-worker preset.
+
+- id: system-prompt
+  config:
+    personaPrefix: !!js "process.getBuiltinModule('node:fs').readFileSync(process.env.GEMSEEK_ORCHESTRATOR_PROMPT, 'utf8')"
+
+# The registry stays mounted for workers. The headless runner cannot resume a
+# session whose top agent records a preset, so no default is set here.
+- id: agent-preset-registry
+  disabled: false
+  config: {}
+
+- id: tool-registry-ptc
+  disabled: true
+
+- id: tool-registry-native
+  disabled: false
+  config:
+    allow: [read, read_image, glob, grep, bash, pwsh, job_output, job_list, job_kill, todo_write, delegate, send_message, wait_agent, list_agents, interrupt_agent, web_fetch, mcp__computer__code]
+
+- id: tool-subagent-control
+  config:
+    interrupt: true
+
+- id: tool-subagent
+  config:
+    provider: spawn
+    toolName: delegate
+    agentPreset: gemseek-worker
+    agentOptions:
+      provider: deepseek-official
+      model: !!js "process.env.GEMSEEK_WORKER_MODEL || 'deepseek-flash'"
+
+- id: tool-subagent-fork
+  disabled: true
+
+# Keys saved in the app's settings also work here.
+- id: credentials
+  disabled: false

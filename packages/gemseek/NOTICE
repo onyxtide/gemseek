@@ -1,0 +1,15 @@
+gemseek
+Copyright 2027 The gemseek contributors
+
+Licensed under the Apache License, Version 2.0. See LICENSE.
+
+gemseek is built on DeepSeek Harness (https://github.com/deepseek-ai/deepseek-harness),
+Copyright (c) 2026 DeepSeek, used under the MIT License. gemseek installs the
+published @deepseek-ai packages unmodified and configures them.
+
+Packages that gemseek installs or bundles, with their versions and licenses, are
+listed in THIRD_PARTY_NOTICES.md. Each keeps its own license text in its folder.
+
+Gemini, Google and Antigravity are trademarks of Google LLC. DeepSeek and
+DeepSeek Harness are trademarks of DeepSeek. gemseek is an independent project. It is not affiliated
+with, sponsored by or endorsed by Google or DeepSeek.

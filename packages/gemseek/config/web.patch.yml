@@ -1,0 +1,142 @@
+# The browser, desktop and phone app: `gemseek web`, applied after core.patch.yml.
+
+# ── Branding ────────────────────────────────────────────────────────────────
+
+# gemseek is built on DeepSeek Harness but is not it, so the upstream name and
+# artwork are not shown as gemseek's own. Upstream is credited in NOTICE.
+- id: ui-brand-official
+  disabled: true
+
+- insert:
+    - id: gemseek-brand
+      name: '../plugins/brand/index.js'
+
+    - id: gemseek-launch-workspace
+      name: '../plugins/launch-workspace.js'
+      config:
+        directory: !!js process.cwd()
+
+# Upstream's preview notice describes DeepSeek Harness, not gemseek.
+- id: ui-settings-general
+  config:
+    welcomeNoticeVersion: '2026-09-28.1'
+
+# ── Parts that gemseek does not offer ───────────────────────────────────────
+
+# DeepSeek account sign-in and the features that need it.
+- id: ui-settings-account
+  disabled: true
+- id: ui-account-notifications
+  disabled: true
+- id: cli-account
+  disabled: true
+
+# Upstream's plugin catalogue and its "create a plugin" suggestions.
+- id: plugin-recommendations
+  disabled: true
+- id: client-ui-plugin-recommendations
+  disabled: true
+- id: creation-recommendations
+  disabled: true
+- id: client-ui-creation-recommendations
+  disabled: true
+- id: entry-customization
+  disabled: true
+- id: deepseek-chat-import
+  disabled: true
+
+# Ratings and notes are written for upstream's feedback channel, which is off.
+- id: message-feedback
+  disabled: true
+- id: ui-message-feedback
+  disabled: true
+
+# Upstream's agents run one model. gemseek's only agent is the pair below.
+- id: preset-standard
+  disabled: true
+- id: preset-chat
+  disabled: true
+- id: preset-ptc
+  disabled: true
+- id: preset-minimal
+  disabled: true
+- id: preset-cordis
+  disabled: true
+
+# ── The agent ───────────────────────────────────────────────────────────────
+
+- insert:
+    - id: preset-gemseek
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: gemseek
+        name: gemseek
+        description: Gemini plans and checks. DeepSeek workers write the code.
+        order: 0
+        plugins:
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              prefix: !!js "process.getBuiltinModule('node:fs').readFileSync(process.env.GEMSEEK_ORCHESTRATOR_PROMPT, 'utf8')"
+          - id: agent-instructions
+            name: '@deepseek-ai/dsh-agent-instructions'
+            config:
+              maxBytes: 65536
+          - id: tool-registry-native
+            name: '@deepseek-ai/dsh-tool-registry-native'
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+            config:
+              write: false
+              edit: false
+          - id: tool-fs-search
+            name: '@deepseek-ai/dsh-tool-fs-search'
+            config:
+              sampleOverCapGlobResults: false
+          - id: tool-bash
+            name: '@deepseek-ai/dsh-tool-bash'
+            disabled: !!js process.platform === 'win32'
+          - id: tool-pwsh
+            name: '@deepseek-ai/dsh-tool-pwsh'
+            disabled: !!js process.platform !== 'win32'
+          - id: tool-jobs
+            name: '@deepseek-ai/dsh-tool-jobs'
+          - id: tool-todo
+            name: '@deepseek-ai/dsh-tool-todo'
+            config:
+              allowParallelInProgress: true
+          - id: tool-ask-user
+            name: '@deepseek-ai/dsh-tool-ask-user'
+          - id: tool-web
+            name: '@deepseek-ai/dsh-tool-web'
+            config:
+              fetch: true
+              searchTimeoutMs: 60000
+          - id: tool-subagent-control
+            name: '@deepseek-ai/dsh-tool-subagent-control'
+          - id: tool-delegate
+            name: '@deepseek-ai/dsh-tool-subagent'
+            config:
+              provider: spawn
+              toolName: delegate
+              agentPreset: gemseek-worker
+              agentOptions:
+                provider: deepseek-official
+                model: !!js "process.env.GEMSEEK_WORKER_MODEL || 'deepseek-flash'"
+          - id: compaction
+            name: cordis:group
+            group: true
+            isolate:
+              compaction: true
+              toolResultPruner: true
+            config:
+              - id: compaction-basic
+                name: '@deepseek-ai/dsh-compaction-basic'
+              - id: command-compact
+                name: '@deepseek-ai/dsh-command-compact'
+              - id: tool-result-pruner
+                name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
+                config:
+                  thresholdChars: 8192
+                  headChars: 4096
+                  tailChars: 1024

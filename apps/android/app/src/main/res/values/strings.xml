@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">gemseek</string>
+    <string name="connect_title">Connect to your computer</string>
+    <string name="connect_intro">gemseek runs on your computer. This app opens it from here.</string>
+    <string name="address_label">Address, for example laptop.example.ts.net</string>
+    <string name="connect">Connect</string>
+    <string name="connect_help">How to set up the address</string>
+    <string name="address_refused">Enter an address that starts with https://. Others on the network could read your sign-in over http://.</string>
+    <string name="address_unreachable">Could not reach %1$s. Check that gemseek is running on your computer and that this phone is on the same private network.</string>
+    <string name="certificate_refused">This phone does not trust the certificate of %1$s. Use a trusted certificate, for example from Tailscale Serve.</string>
+    <string name="reload">Reload</string>
+    <string name="change_computer">Forget this computer</string>
+    <string name="menu">Menu</string>
+    <string name="legal">gemseek is an independent open-source project, built on DeepSeek Harness. It is not affiliated with Google or DeepSeek.</string>
+</resources>

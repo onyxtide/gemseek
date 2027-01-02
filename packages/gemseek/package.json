@@ -1,0 +1,37 @@
+{
+  "name": "gemseek",
+  "version": "0.1.0",
+  "description": "Agent harness where a Gemini model orchestrates a swarm of DeepSeek workers. Built on DeepSeek Harness.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "homepage": "https://gemseek.app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/onyxtide/gemseek.git",
+    "directory": "packages/gemseek"
+  },
+  "bin": {
+    "gemseek": "bin/gemseek.js"
+  },
+  "exports": {
+    ".": "./lib/index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "bin",
+    "lib",
+    "config",
+    "plugins",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "engines": {
+    "node": "^24.22.3 || >=26.13.1"
+  },
+  "dependencies": {
+    "@deepseek-ai/dsh": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-llm": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-mcp-client": "0.4.0-rc.2",
+    "@deepseek-ai/schemastery": "3.21.0"
+  }
+}

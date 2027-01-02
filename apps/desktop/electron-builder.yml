@@ -1,0 +1,50 @@
+appId: app.gemseek.desktop
+productName: gemseek
+copyright: Copyright 2027 The gemseek contributors
+directories:
+  output: dist
+  buildResources: build
+files:
+  - main.js
+  - lib
+  - status.html
+  - status.js
+  - build/mark-on-dark.svg
+  - package.json
+extraResources:
+  # Copied as it is, so the package licenses and the LibreOffice sources stay in the app.
+  - from: runtime
+    to: runtime
+    filter: ['**/*']
+  # electron-builder leaves a top-level node_modules folder out of a copy unless it is named itself.
+  - from: runtime/node_modules
+    to: runtime/node_modules
+    filter: ['**/*']
+  - from: ../../LICENSE
+    to: LICENSE
+artifactName: gemseek-${version}-${os}-${arch}.${ext}
+win:
+  target: [nsis]
+  icon: build/icon.png
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  license: ../../LICENSE
+mac:
+  target: [dmg]
+  icon: build/icon.png
+  category: public.app-category.developer-tools
+  # An ad hoc signature, which Apple silicon requires. A release needs an Apple Developer ID instead.
+  identity: '-'
+  hardenedRuntime: false
+linux:
+  target: [deb, AppImage]
+  icon: build/icon.png
+  category: Development
+  synopsis: Gemini plans and checks. DeepSeek workers write the code.
+  maintainer: The gemseek contributors <noreply@github.com>
+deb:
+  compression: gz
+  # The stricter of the two sandboxes that agents' commands can run in. Without it the harness uses Landlock.
+  recommends: [bubblewrap]

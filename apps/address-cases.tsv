@@ -1,0 +1,17 @@
+# What a person types, the page the app opens, and the address it remembers.
+# Columns are separated by tabs. "-" means the app refuses the address. Both phone apps run these cases.
+https://laptop.tail1234.ts.net	https://laptop.tail1234.ts.net/	https://laptop.tail1234.ts.net/
+laptop.tail1234.ts.net	https://laptop.tail1234.ts.net/	https://laptop.tail1234.ts.net/
+  HTTPS://Laptop.Example:8443/gemseek  	https://laptop.example:8443/gemseek/	https://laptop.example:8443/gemseek/
+https://laptop.example/?token=abc_-1	https://laptop.example/?token=abc_-1	https://laptop.example/
+https://laptop.example/ui/?token=abc#x	https://laptop.example/ui/?token=abc	https://laptop.example/ui/
+laptop.example:8443	https://laptop.example:8443/	https://laptop.example:8443/
+http://localhost:3000	http://localhost:3000/	http://localhost:3000/
+http://laptop.example	-	-
+http://192.168.1.20:3080/?token=abc	-	-
+http://localhost.example.com	-	-
+https://someone:secret@laptop.example	-	-
+javascript:alert(1)	-	-
+file:///etc/hosts	-	-
+https://	-	-
+not an address	-	-
