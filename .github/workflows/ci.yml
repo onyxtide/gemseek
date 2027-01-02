@@ -66,11 +66,11 @@ jobs:
         shell: pwsh
         run: |
           $folder = "$env:LOCALAPPDATA\Programs\gemseek"
-          $setup = Start-Process dist\gemseek-windows-x64.exe -ArgumentList '/S' -PassThru
-          $null = $setup.Handle  # Without this, PowerShell loses the exit code.
-          if (-not $setup.WaitForExit(180000)) { throw 'The installer did not finish in time.' }
-          if ($setup.ExitCode -ne 0) { throw "The installer stopped with code $($setup.ExitCode)." }
-          "Installed in $([int]($setup.ExitTime - $setup.StartTime).TotalSeconds) seconds"
+          ./test/windows-installer.ps1 dist\gemseek-windows-x64.exe
+          # The last page of the installer opens the app.
+          for ($i = 0; $i -lt 60 -and -not (Get-Process gemseek -ErrorAction Ignore); $i++) { Start-Sleep 1 }
+          if (-not (Get-Process gemseek -ErrorAction Ignore)) { throw 'The installer did not open the app.' }
+          Get-Process gemseek | Stop-Process -Force
           $env:GEMSEEK_APP = "$folder\gemseek.exe"
           npm test
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
