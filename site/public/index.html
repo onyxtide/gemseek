@@ -36,7 +36,7 @@
   <div class="pitch">
     <h1>Give the swarm a job</h1>
     <p class="lead">A Gemini model plans the work and checks the result. A swarm of DeepSeek workers writes the code. gemseek is the open-source harness that runs the pair on your computer.</p>
-    <p class="actions"><a class="button" href="#start">Get started</a> <a href="https://github.com/onyxtide/gemseek">Read the code</a></p>
+    <p class="actions"><a class="button" href="#apps">Download the app</a> <a href="https://github.com/onyxtide/gemseek">Read the code</a></p>
   </div>
   <!-- stone -->
   <svg class="stone" viewBox="2 2 60 58" role="img" aria-label="A stone with a pink core and nine green segments around it">
@@ -75,11 +75,23 @@
     <h2>On your desk, and in your pocket</h2>
     <img class="shot" src="/app.webp" width="2400" height="1440" loading="lazy" alt="The gemseek app, with the task “Port the date helpers to TypeScript and keep the tests green” typed in and Gemini 4 Neon chosen as the model.">
     <dl>
-      <div><dt>Windows, Mac and Linux</dt><dd>The whole harness in a window. Ubuntu gets its own package, and other distributions an AppImage.</dd></div>
-      <div><dt>Terminal and browser</dt><dd><code>gemseek run</code> does one task. <code>gemseek web</code> opens the same app in your browser.</dd></div>
-      <div><dt>Android and iOS</dt><dd>Companion apps. They open the gemseek on your computer, so your files and keys stay there.</dd></div>
+      <div><dt>Windows, Mac and Linux</dt><dd>The whole harness in a window.
+        <ul class="downloads">
+          <li><a href="https://github.com/onyxtide/gemseek/releases/latest/download/gemseek-windows-x64.exe">Windows</a></li>
+          <li><a href="https://github.com/onyxtide/gemseek/releases/latest/download/gemseek-mac-arm64.dmg">Mac with Apple silicon</a></li>
+          <li><a href="https://github.com/onyxtide/gemseek/releases/latest/download/gemseek-mac-x64.dmg">Mac with Intel</a></li>
+          <li><a href="https://github.com/onyxtide/gemseek/releases/latest/download/gemseek-linux-x64.deb">Ubuntu and Debian</a></li>
+          <li><a href="https://github.com/onyxtide/gemseek/releases/latest/download/gemseek-linux-x64.AppImage">Other Linux (AppImage)</a></li>
+        </ul></dd></div>
+      <div><dt>Terminal and browser</dt><dd><code>gemseek run</code> does one task. <code>gemseek web</code> opens the same app in your browser.
+        <ul class="downloads"><li><a href="#start">Set up the command line</a></li></ul></dd></div>
+      <div><dt>Android and iOS</dt><dd>Companion apps. They open the gemseek on your computer, so your files and keys stay there.
+        <ul class="downloads">
+          <li><a href="https://github.com/onyxtide/gemseek/releases/latest/download/gemseek-android.apk">Android</a></li>
+          <li><a href="https://github.com/onyxtide/gemseek/blob/main/apps/ios/README.md">iPhone and iPad: build it with Xcode</a></li>
+        </ul></dd></div>
     </dl>
-    <p>This is an early version. The apps are not signed or in the stores yet, so for now you <a href="https://github.com/onyxtide/gemseek#apps">build them or take a test build</a>.</p>
+    <p>This is an early version. The apps are not signed yet, so your system warns you before it opens one. <a href="https://github.com/onyxtide/gemseek/blob/main/apps/desktop/README.md#unsigned-builds">How to open it anyway</a>.</p>
   </div>
 </section>
 
