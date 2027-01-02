@@ -12,16 +12,16 @@ files:
   - build/mark-on-dark.svg
   - package.json
 extraResources:
-  # Copied as it is, so the package licenses and the LibreOffice sources stay in the app.
-  - from: runtime
+  - from: packed
     to: runtime
     filter: ['**/*']
   # electron-builder leaves a top-level node_modules folder out of a copy unless it is named itself.
-  - from: runtime/node_modules
+  - from: packed/node_modules
     to: runtime/node_modules
     filter: ['**/*']
-  - from: ../../LICENSE
-    to: LICENSE
+  - from: ../..
+    to: .
+    filter: [LICENSE, NOTICE, THIRD_PARTY_NOTICES.md]
 win:
   target: [nsis]
   icon: build/icon.png
@@ -32,6 +32,9 @@ nsis:
   perMachine: false
   allowToChangeInstallationDirectory: true
   license: ../../LICENSE
+  # Unpacks straight into the install folder. The default unpacks to a temporary folder, copies every file, and repeats the copy on any error.
+  differentialPackage: false
+  useZip: true
 mac:
   target: [dmg]
   icon: build/icon.png
@@ -43,10 +46,15 @@ dmg:
   artifactName: gemseek-mac-${arch}.${ext}
 linux:
   target: [deb, AppImage]
+  # Lets the dock match the open window to the installed app and its icon.
+  syncDesktopName: true
   icon: build/icon.png
   category: Development
   synopsis: Gemini plans and checks. DeepSeek workers write the code.
   maintainer: The gemseek contributors <noreply@github.com>
+# The default AppImage opens only where the old libfuse2 is installed, which Ubuntu and Fedora no longer do.
+toolsets:
+  appimage: 1.0.3
 appImage:
   artifactName: gemseek-linux-x64.${ext}
 deb:

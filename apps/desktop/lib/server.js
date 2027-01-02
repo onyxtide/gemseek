@@ -4,7 +4,8 @@
  */
 import { spawn } from 'node:child_process'
 
-const START_TIMEOUT_MS = 60_000
+/** The first start after an install took 35 seconds on a fast Windows machine, because its virus scanner reads every file first. */
+const START_TIMEOUT_MS = 240_000
 const STOP_TIMEOUT_MS = 5_000
 /** Enough of the newest output to explain a failure. */
 const KEPT_OUTPUT = 4_000
