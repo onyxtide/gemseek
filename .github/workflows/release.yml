@@ -1,0 +1,50 @@
+# Builds and tests everything again, then publishes the installers as a GitHub release.
+# Start it by hand, or push a tag such as v0.1.0. The notes are in docs/releases/<version>.md.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      draft:
+        description: Keep the release a draft
+        type: boolean
+        default: true
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DRAFT: ${{ inputs.draft || false }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Publish
+        run: |
+          version=$(node scripts/release-version.js)
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "The tag $GITHUB_REF_NAME does not match version $version." >&2
+            exit 1
+          fi
+          gh run download "$GITHUB_RUN_ID" --pattern 'gemseek-*' --dir builds
+          mkdir files
+          find builds -type f \( -name 'gemseek-*.exe' -o -name 'gemseek-*.dmg' -o -name 'gemseek-*.deb' -o -name 'gemseek-*.AppImage' \) -exec mv -t files {} +
+          mv builds/gemseek-Android/app-preview.apk files/gemseek-android.apk
+          # The links on gemseek.app use these names.
+          for name in windows-x64.exe mac-arm64.dmg mac-x64.dmg linux-x64.deb linux-x64.AppImage android.apk; do
+            test -s "files/gemseek-$name"
+          done
+          gh release create "v$version" files/* LICENSE NOTICE THIRD_PARTY_NOTICES.md \
+            --target "$GITHUB_SHA" --title "gemseek $version" --notes-file "docs/releases/$version.md" --draft="$DRAFT"

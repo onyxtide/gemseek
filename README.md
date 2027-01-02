@@ -54,10 +54,10 @@ gemseek web                            # the app, in your browser
 
 | App | What it is | Get it |
 | --- | --- | --- |
-| Windows, Mac, Linux | The whole harness in a window | [Build it](apps/desktop/README.md), or take the test build from the latest [CI run](https://github.com/onyxtide/gemseek/actions/workflows/ci.yml) |
-| Android, iOS | A companion for the gemseek that runs on your computer | [Android](apps/android/README.md), [iOS](apps/ios/README.md), [how to connect](docs/phone.md) |
+| Windows, Mac, Linux | The whole harness in a window | [Download](https://github.com/onyxtide/gemseek/releases/latest) or [build it](apps/desktop/README.md) |
+| Android, iOS | A companion for the gemseek that runs on your computer | [Download for Android](https://github.com/onyxtide/gemseek/releases/latest), [build for iOS](apps/ios/README.md), [how to connect](docs/phone.md) |
 
-The builds are not signed yet, so each system warns you before it opens one.
+The apps are not signed yet, so each system warns you before it opens one. [How to open them](apps/desktop/README.md#unsigned-builds).
 
 You can also [add a remote Linux computer](docs/computer.md) for the agents, on your own Cloudflare account.
 

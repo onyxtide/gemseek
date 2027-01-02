@@ -22,11 +22,12 @@ extraResources:
     filter: ['**/*']
   - from: ../../LICENSE
     to: LICENSE
-artifactName: gemseek-${version}-${os}-${arch}.${ext}
 win:
   target: [nsis]
   icon: build/icon.png
+# File names have no version, so that links to the latest release keep working.
 nsis:
+  artifactName: gemseek-windows-${arch}.${ext}
   oneClick: false
   perMachine: false
   allowToChangeInstallationDirectory: true
@@ -38,13 +39,18 @@ mac:
   # An ad hoc signature, which Apple silicon requires. A release needs an Apple Developer ID instead.
   identity: '-'
   hardenedRuntime: false
+dmg:
+  artifactName: gemseek-mac-${arch}.${ext}
 linux:
   target: [deb, AppImage]
   icon: build/icon.png
   category: Development
   synopsis: Gemini plans and checks. DeepSeek workers write the code.
   maintainer: The gemseek contributors <noreply@github.com>
+appImage:
+  artifactName: gemseek-linux-x64.${ext}
 deb:
+  artifactName: gemseek-linux-x64.${ext}
   compression: gz
   # The stricter of the two sandboxes that agents' commands can run in. Without it the harness uses Landlock.
   recommends: [bubblewrap]
