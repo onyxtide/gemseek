@@ -1,8 +1,10 @@
 /** Starts `gemseek web` and checks what it serves. */
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
-import { resolve } from 'node:path'
+import { readFile } from 'node:fs/promises'
+import { join, resolve } from 'node:path'
 import { after, before, test } from 'node:test'
+import { setTimeout as sleep } from 'node:timers/promises'
 import { startScenario } from '../support/scenario.js'
 
 const BIN = resolve(import.meta.dirname, '../../packages/gemseek/bin/gemseek.js')
@@ -50,7 +52,19 @@ test('the token opens the app with gemseek branding loaded', async () => {
   const page = await (await fetch(address.origin, { headers: { cookie } })).text()
   assert.match(page, /__DSH_BOOT__/)
   assert.match(page, /gemseek-brand/)
+  assert.ok(page.includes('"id":"@deepseek-ai/dsh-experimental-client-ui-voice-input"'), 'the microphone button is loaded')
   for (const absent of ['dsh-client-ui-brand-official', 'dsh-client-ui-settings-account']) {
-    assert.ok(!page.includes(absent), `${absent} is not loaded`)
+    // Other plugins may name one that they would use. Only a loaded one has an entry of its own.
+    assert.ok(!page.includes(`"id":"@deepseek-ai/${absent}"`), `${absent} is not loaded`)
   }
+})
+
+test('dictation uses the recognizer on this computer', async () => {
+  const settings = join(scenario.env.GEMSEEK_HOME, 'profiles', 'web', 'cordis.patch.yml')
+  let saved = ''
+  for (let tries = 0; tries < 100 && !saved.includes('defaultProvider'); tries++) {
+    await sleep(100)
+    saved = await readFile(settings, 'utf8')
+  }
+  assert.match(saved, /defaultProvider: tinyasr-local/)
 })

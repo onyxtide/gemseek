@@ -33,7 +33,7 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         NSLocalNetworkUsageDescription: gemseek connects to the computer whose address you enter.
         NSCameraUsageDescription: Take a photo to attach to a message.
-        NSMicrophoneUsageDescription: Record sound when you attach a video to a message.
+        NSMicrophoneUsageDescription: Dictate a message, or record sound when you attach a video.
         # Encrypted connections only. The exception does not leave the device, and tests use it.
         NSAppTransportSecurity:
           NSExceptionDomains:

@@ -6,7 +6,7 @@
  * app quits.
  * @module gemseek-desktop
  */
-import { app, BrowserWindow, dialog, Menu, shell } from 'electron'
+import { app, BrowserWindow, dialog, Menu, shell, systemPreferences } from 'electron'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -19,6 +19,16 @@ const GROUND = '#0D2B24'
 
 /** What the app's own page may ask the system for. Everything else is refused. */
 const PERMISSIONS = new Set(['clipboard-sanitized-write', 'notifications', 'fullscreen'])
+
+/**
+ * Decide whether the page may use the microphone, which dictation needs. The camera stays off.
+ * @param {readonly string[]} types - what the page wants to record.
+ * @returns {Promise<boolean>} whether it may. A Mac asks the person the first time.
+ */
+async function mayRecord(types = []) {
+  if (types.length === 0 || types.some(type => type !== 'audio')) return false
+  return process.platform !== 'darwin' || systemPreferences.askForMediaAccess('microphone')
+}
 
 let server
 let window
@@ -51,8 +61,10 @@ function createWindow() {
     event.preventDefault()
     openOutside(event.url)
   })
-  webContents.session.setPermissionRequestHandler((contents, permission, answer) => {
-    answer(contents === webContents && isApp(contents.getURL()) && PERMISSIONS.has(permission))
+  webContents.session.setPermissionRequestHandler((contents, permission, answer, { mediaTypes }) => {
+    if (contents !== webContents || !isApp(contents.getURL())) answer(false)
+    else if (permission === 'media') mayRecord(mediaTypes).then(answer, () => answer(false))
+    else answer(PERMISSIONS.has(permission))
   })
   window.on('closed', () => { window = undefined })
 }
@@ -63,10 +75,12 @@ async function open() {
   createWindow()
   await showStatus('starting')
   try {
-    const { planLaunch } = await import(pathToFileURL(join(RUNTIME, 'packages', 'gemseek', 'lib', 'index.js')).href)
+    const load = file => import(pathToFileURL(join(RUNTIME, 'packages', 'gemseek', 'lib', file)).href)
+    const [{ planLaunch }, { offerDictation }] = await Promise.all([load('index.js'), load('profile.js')])
     const workspace = process.env.GEMSEEK_WORKSPACE || join(app.getPath('documents'), 'gemseek')
     mkdirSync(workspace, { recursive: true })
     const launch = planLaunch(['web', '--no-open', '--port', '0', '-C', workspace], await readShellEnvironment(), workspace)
+    offerDictation(launch.env.DSH_HOME)
     server = await startServer(launch, (output) => {
       server = undefined
       if (!quitting) void showStatus('stopped', output)

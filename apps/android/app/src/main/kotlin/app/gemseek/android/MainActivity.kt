@@ -1,8 +1,10 @@
 package app.gemseek.android
 
+import android.Manifest.permission.RECORD_AUDIO
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.net.Uri
 import android.net.http.SslError
 import android.os.Build
@@ -12,6 +14,8 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.WindowInsets
 import android.view.inputmethod.InputMethodManager
 import android.webkit.CookieManager
+import android.webkit.PermissionRequest
+import android.webkit.PermissionRequest.RESOURCE_AUDIO_CAPTURE
 import android.webkit.SslErrorHandler
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -37,6 +41,7 @@ class MainActivity : Activity() {
     private var web: WebView? = null
     private var address: Address? = null
     private var fileAnswer: ValueCallback<Array<Uri>>? = null
+    private var microphoneRequest: PermissionRequest? = null
     private var backCallback: Any? = null
 
     override fun onCreate(state: Bundle?) {
@@ -128,7 +133,7 @@ class MainActivity : Activity() {
             }
             view.setBackgroundColor(getColor(R.color.page))
             view.webViewClient = Pages()
-            view.webChromeClient = Files()
+            view.webChromeClient = Requests()
             findViewById<FrameLayout>(R.id.page).addView(view, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         }
     }
@@ -139,6 +144,7 @@ class MainActivity : Activity() {
             view.destroy()
         }
         web = null
+        microphoneRequest = null
         takeBack(false)
     }
 
@@ -177,6 +183,12 @@ class MainActivity : Activity() {
         fileAnswer = null
     }
 
+    override fun onRequestPermissionsResult(request: Int, permissions: Array<out String>, results: IntArray) {
+        if (request != ASK_MICROPHONE) return
+        microphoneRequest?.let { if (results.firstOrNull() == PERMISSION_GRANTED) it.grant(MICROPHONE) else it.deny() }
+        microphoneRequest = null
+    }
+
     private inner class Pages : WebViewClient() {
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             val url = request.url.toString()
@@ -197,7 +209,8 @@ class MainActivity : Activity() {
         }
     }
 
-    private inner class Files : WebChromeClient() {
+    /** What the page asks the phone for: files to attach, and the microphone for dictation. */
+    private inner class Requests : WebChromeClient() {
         override fun onShowFileChooser(view: WebView, answer: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
             fileAnswer?.onReceiveValue(null)
             fileAnswer = answer
@@ -210,11 +223,30 @@ class MainActivity : Activity() {
                 false
             }
         }
+
+        override fun onPermissionRequest(request: PermissionRequest) {
+            val ours = Address.origin(request.origin.toString()) == address?.origin
+            when {
+                !ours || !request.resources.contentEquals(MICROPHONE) -> request.deny()
+                checkSelfPermission(RECORD_AUDIO) == PERMISSION_GRANTED -> request.grant(MICROPHONE)
+                else -> {
+                    microphoneRequest?.deny()
+                    microphoneRequest = request
+                    requestPermissions(arrayOf(RECORD_AUDIO), ASK_MICROPHONE)
+                }
+            }
+        }
+
+        override fun onPermissionRequestCanceled(request: PermissionRequest) {
+            if (microphoneRequest == request) microphoneRequest = null
+        }
     }
 
     private companion object {
         const val ADDRESS = "address"
         const val CHOOSE_FILES = 1
+        const val ASK_MICROPHONE = 2
+        val MICROPHONE = arrayOf(RESOURCE_AUDIO_CAPTURE)
         const val HELP = "https://github.com/onyxtide/gemseek/blob/main/docs/phone.md"
     }
 }

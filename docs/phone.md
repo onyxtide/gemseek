@@ -23,4 +23,6 @@ Do not put gemseek on the open internet. Whoever signs in can run commands on yo
 2. Tap **Request to pair**. The phone shows a code.
 3. In gemseek on your computer, open **Settings**, then **Remote connection**. Check that the code is the same, and approve it.
 
+You can also [dictate](dictation.md) from the phone. It asks for the microphone the first time, and your computer does the recognition.
+
 To disconnect a phone, remove it under **Settings**, **Remote connection**, **Device management**.

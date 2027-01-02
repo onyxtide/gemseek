@@ -28,6 +28,8 @@ before(async () => {
     args: [
       ...packaged === undefined ? [APP] : [],
       `--user-data-dir=${profile}`,
+      // A microphone that plays a beep, so that no real one is needed.
+      '--use-fake-device-for-media-stream',
       // An installed app brings the system permission that Chromium's sandbox needs. The source does not.
       ...process.platform === 'linux' && !process.env.GEMSEEK_SANDBOX ? ['--no-sandbox'] : [],
     ],
@@ -51,6 +53,16 @@ test('the window opens the app under the gemseek name', async () => {
 
 test('the page cannot reach Node.js', async () => {
   assert.equal(await page.evaluate(() => typeof globalThis.require + typeof globalThis.process), 'undefinedundefined')
+})
+
+test('the page may use the microphone and not the camera', async () => {
+  const record = wanted => page.evaluate(wanted =>
+    navigator.mediaDevices.getUserMedia(wanted).then(() => 'allowed', error => error.name), wanted)
+  assert.equal(await record({ video: true }), 'NotAllowedError')
+  assert.equal(await record({ audio: true, video: true }), 'NotAllowedError')
+  // A Mac would ask the person here.
+  if (process.platform !== 'darwin') assert.equal(await record({ audio: true }), 'allowed')
+  assert.equal(await page.getByRole('button', { name: 'Open voice input setup' }).count(), 1)
 })
 
 test('a job runs from the window to the workspace', async () => {

@@ -21,6 +21,23 @@
   config:
     welcomeNoticeVersion: '2026-09-28.1'
 
+# ── Dictation ───────────────────────────────────────────────────────────────
+
+# The harness's "Voice input" bundle draws the microphone button. gemseek turns
+# the bundle on once (lib/profile.js), and it can be turned off under Plugins.
+# One recognizer of the bundle sends recordings to DeepSeek, and the license of
+# the other's model is not an open one. gemseek recognizes speech with tinyasr,
+# on this computer. While the bundle is off, these rows do nothing.
+- id: speech-to-text-deepseek
+  disabled: true
+- id: speech-to-text-sensevoice
+  disabled: true
+- insert:
+    - id: gemseek-dictation
+      name: '../plugins/dictation/index.js'
+      config:
+        directory: !!js dshHomePath('dictation')
+
 # ── Parts that gemseek does not offer ───────────────────────────────────────
 
 # DeepSeek account sign-in and the features that need it.
