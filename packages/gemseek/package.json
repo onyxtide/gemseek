@@ -1,6 +1,6 @@
 {
   "name": "gemseek",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Agent harness where a Gemini model orchestrates a swarm of DeepSeek workers. Built on DeepSeek Harness.",
   "license": "Apache-2.0",
   "type": "module",

@@ -1,7 +1,7 @@
 {
   "name": "gemseek-desktop",
   "productName": "gemseek",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "description": "Gemini plans and checks. DeepSeek workers write the code.",
   "author": "The gemseek contributors",

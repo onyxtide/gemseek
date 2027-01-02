@@ -146,7 +146,9 @@ jobs:
         run: |
           node packages/gemseek/bin/gemseek.js web --no-open --port 3099 -C "$RUNNER_TEMP" > server.log 2>&1 &
           adb reverse tcp:3099 tcp:3099
-          cd apps/android && ./gradlew connectedPreviewAndroidTest
+          cd apps/android
+          # Gradle puts the reason for a failure only in its report.
+          ./gradlew connectedPreviewAndroidTest || { find app/build/outputs/androidTest-results -name 'TEST-*.xml' -exec cat {} +; exit 1; }
       - name: Lint
         if: ${{ !cancelled() }}
         working-directory: apps/android
