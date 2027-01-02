@@ -62,7 +62,11 @@ test('the page may use the microphone and not the camera', async () => {
   assert.equal(await record({ audio: true, video: true }), 'NotAllowedError')
   // A Mac would ask the person here.
   if (process.platform !== 'darwin') assert.equal(await record({ audio: true }), 'allowed')
-  assert.equal(await page.getByRole('button', { name: 'Open voice input setup' }).count(), 1)
+})
+
+test('the microphone button offers the setup of dictation', async () => {
+  // The button has another name until the server has reported what is set up.
+  await page.getByRole('button', { name: 'Open voice input setup' }).waitFor({ timeout: 30_000 })
 })
 
 test('a job runs from the window to the workspace', async () => {
