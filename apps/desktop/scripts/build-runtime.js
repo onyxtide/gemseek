@@ -17,5 +17,7 @@ for (const path of ['package.json', 'package-lock.json', 'packages', 'LICENSE', 
   cpSync(join(ROOT, path), join(RUNTIME, path), { recursive: true, filter: source => !source.endsWith('node_modules') })
 }
 execFileSync('npm', ['ci', '--omit=dev', '--no-audit', '--no-fund'], { cwd: RUNTIME, stdio: 'inherit', shell: process.platform === 'win32' })
-// A link to `packages/gemseek`, which installers cannot carry and nothing in the app uses.
-rmSync(join(RUNTIME, 'node_modules', 'gemseek'), { recursive: true, force: true })
+// Links to `packages/gemseek`, which installers cannot carry and nothing in the app uses.
+for (const link of ['gemseek', '.bin/gemseek', '.bin/gemseek.cmd', '.bin/gemseek.ps1']) {
+  rmSync(join(RUNTIME, 'node_modules', link), { recursive: true, force: true })
+}

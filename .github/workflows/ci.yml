@@ -150,7 +150,10 @@ jobs:
           node packages/gemseek/bin/gemseek.js web --no-open --port 3099 -C "$RUNNER_TEMP" > server.log 2>&1 &
           cd apps/ios
           xcodegen --quiet
-          xcodebuild test -project Gemseek.xcodeproj -scheme Gemseek -destination 'platform=iOS Simulator,name=iPhone 17' \
+          # A new machine does not always list its simulators yet, so make one and wait until it has started.
+          phone=$(xcrun simctl create gemseek 'iPhone 17')
+          xcrun simctl bootstatus "$phone" -b
+          xcodebuild test -project Gemseek.xcodeproj -scheme Gemseek -destination "platform=iOS Simulator,id=$phone" \
             -resultBundlePath results.xcresult -derivedDataPath derived CODE_SIGNING_ALLOWED=NO -quiet
       - name: Check the build for devices
         working-directory: apps/ios
