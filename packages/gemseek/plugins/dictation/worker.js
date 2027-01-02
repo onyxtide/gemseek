@@ -20,23 +20,30 @@ class DamagedFile extends Error {
   }
 }
 
+/** Unpack a downloaded file and hand it to the engine. */
 function use(file, load) {
   try {
-    return load(gunzipSync(readFileSync(join(workerData.directory, file))))
+    load(gunzipSync(readFileSync(join(workerData.directory, file))))
   } catch (error) {
-    throw error instanceof DamagedFile ? error : new DamagedFile(file, error)
+    throw new DamagedFile(file, error)
   }
 }
 
 let engine
 
+function start() {
+  const started = new Engine(readFileSync(new URL('./tinyasr.wasm', import.meta.url)))
+  use(LANGUAGE_DETECTOR, bytes => started.loadLanguageDetector(bytes))
+  use(VOICE_DETECTOR, bytes => started.loadVoiceDetector(bytes))
+  return started
+}
+
 function recognize({ samples, languages }) {
-  engine ??= use(VOICE_DETECTOR, voice => use(LANGUAGE_DETECTOR, language =>
-    new Engine(readFileSync(new URL('./tinyasr.wasm', import.meta.url)), voice, language)))
+  engine ??= start()
   const code = languages.length === 1 ? languages[0].code : engine.detect(samples, languages.map(language => language.code))
   if (code === undefined) return ''
   const { file } = languages.find(language => language.code === code)
-  use(file, model => engine.load(file, model))
+  if (!engine.has(file)) use(file, bytes => engine.load(file, bytes))
   return engine.transcribe(file, samples, code)
 }
 

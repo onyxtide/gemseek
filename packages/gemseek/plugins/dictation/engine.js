@@ -10,26 +10,30 @@ const LANGUAGE_BYTES = 32
 /** Audio handed over per call, in samples: 10 seconds. */
 const CHUNK = 160_000
 
-/** Speech recognition and language detection on one loaded voice detector. */
+/** Speech recognition and language detection. Load the language detector, then the voice detector, then recognizers. */
 export class Engine {
   #wasm
   #vad
   #detector
   #models = new Map()
 
-  /**
-   * @param {BufferSource} wasm - the compiled library.
-   * @param {Uint8Array} vad - the unpacked voice detector.
-   * @param {Uint8Array} detector - the unpacked language detector.
-   */
-  constructor(wasm, vad, detector) {
+  /** @param {BufferSource} wasm - the compiled library. */
+  constructor(wasm) {
     this.#wasm = new WebAssembly.Instance(new WebAssembly.Module(wasm), { env: { now: () => performance.now() / 1000 } }).exports
-    this.#vad = vad
+  }
+
+  /** @param {Uint8Array} detector - the unpacked language detector. */
+  loadLanguageDetector(detector) {
     this.#detector = this.#with(detector, (at, size) => this.#wasm.tinylid_load(at, size))
     if (this.#detector === 0) throw new Error('The language detector is damaged')
+  }
+
+  /** @param {Uint8Array} vad - the unpacked voice detector. */
+  loadVoiceDetector(vad) {
     if (this.#with(vad, (at, size) => this.#wasm.tinylid_set_vad(this.#detector, at, size)) !== 0) {
       throw new Error('The voice detector is damaged')
     }
+    this.#vad = vad
   }
 
   /** Lend bytes to the library for one call. */
@@ -64,12 +68,19 @@ export class Engine {
   }
 
   /**
+   * @param {string} name - a recognizer.
+   * @returns {boolean} whether it is in memory.
+   */
+  has(name) {
+    return this.#models.has(name)
+  }
+
+  /**
    * Keep a recognizer in memory.
    * @param {string} name - the name to call it by.
    * @param {Uint8Array} model - the unpacked model.
    */
   load(name, model) {
-    if (this.#models.has(name)) return
     this.#models.set(name, this.#with(model, (at, size) => this.#with(this.#vad, (vad, vadSize) =>
       this.#create((reason, reasonSize) => this.#wasm.tinyasr_load(at, size, vad, vadSize, reason, reasonSize)))))
   }

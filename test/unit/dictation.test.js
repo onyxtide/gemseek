@@ -33,8 +33,8 @@ before(async () => {
   source = `http://127.0.0.1:${server.address().port}`
 })
 beforeEach(() => {
-  home = mkdtempSync(join(tmpdir(), 'gemseek-dictation-'))
-  open.push(() => rmSync(home, { recursive: true, force: true }))
+  const folder = home = mkdtempSync(join(tmpdir(), 'gemseek-dictation-'))
+  open.push(() => rmSync(folder, { recursive: true, force: true }))
   answer = (_request, response) => response.end(CONTENT)
 })
 after(async () => {
@@ -155,6 +155,20 @@ test('a recording that is given up stops at once', async () => {
   stop.abort(new Error('given up'))
   await assert.rejects(result, /given up/)
   assert.equal(preparation.snapshot().phase, 'ready')
+})
+
+test('a recording that is given up while it waits does not wait for the one before it', async () => {
+  const recognizer = new Recognizer(home, 1000)
+  open.push(() => recognizer.stop())
+  const job = { samples: new Float32Array(16_000), languages: languagesFor('en', 'en') }
+  const order = []
+  const first = recognizer.run(job, new AbortController().signal).catch(({ message }) => order.push(message))
+  const stop = new AbortController()
+  const second = recognizer.run(job, stop.signal).catch(({ message }) => order.push(message))
+  stop.abort(new Error('given up'))
+  await Promise.all([first, second])
+  assert.equal(order[0], 'given up')
+  assert.match(order[1], /tinylid\.bin\.gz cannot be used/, 'the first one ran to its own end')
 })
 
 const VOICE = '@deepseek-ai/dsh-experimental-voice-input-bundle'

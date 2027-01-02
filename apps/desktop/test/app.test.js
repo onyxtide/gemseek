@@ -60,6 +60,12 @@ test('the page may use the microphone and not the camera', async () => {
     navigator.mediaDevices.getUserMedia(wanted).then(() => 'allowed', error => error.name), wanted)
   assert.equal(await record({ video: true }), 'NotAllowedError')
   assert.equal(await record({ audio: true, video: true }), 'NotAllowedError')
+  const inFrame = await page.evaluate(() => {
+    const frame = document.body.appendChild(document.createElement('iframe'))
+    return frame.contentWindow.navigator.mediaDevices.getUserMedia({ audio: true })
+      .then(() => 'allowed', error => error.name).finally(() => frame.remove())
+  })
+  assert.equal(inFrame, 'NotAllowedError', 'a frame inside the page may not record')
   // A Mac would ask the person here.
   if (process.platform !== 'darwin') assert.equal(await record({ audio: true }), 'allowed')
 })

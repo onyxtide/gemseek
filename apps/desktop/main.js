@@ -61,10 +61,12 @@ function createWindow() {
     event.preventDefault()
     openOutside(event.url)
   })
-  webContents.session.setPermissionRequestHandler((contents, permission, answer, { mediaTypes }) => {
+  webContents.session.setPermissionRequestHandler((contents, permission, answer, { isMainFrame, requestingUrl, mediaTypes }) => {
     if (contents !== webContents || !isApp(contents.getURL())) answer(false)
-    else if (permission === 'media') mayRecord(mediaTypes).then(answer, () => answer(false))
-    else answer(PERMISSIONS.has(permission))
+    else if (permission !== 'media') answer(PERMISSIONS.has(permission))
+    // A frame inside the page can show something else, so only the page itself may record.
+    else if (!isMainFrame || !isApp(requestingUrl)) answer(false)
+    else mayRecord(mediaTypes).then(answer, () => answer(false))
   })
   window.on('closed', () => { window = undefined })
 }

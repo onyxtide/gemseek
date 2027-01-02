@@ -35,10 +35,17 @@ export class Recognizer {
    * @param {AbortSignal} signal - gives the job up.
    * @returns {Promise<{ text: string, seconds: number }>} the words, and the time it took.
    */
-  run(job, signal) {
-    const result = this.#last.then(() => this.#run(job, signal))
+  async run(job, signal) {
+    signal.throwIfAborted()
+    const turn = this.#last
+    const result = turn.then(() => this.#run(job, signal))
     this.#last = result.catch(() => {})
-    return result
+    // A job that is given up before its turn ends at once, and leaves the one before it alone.
+    const { promise: givenUp, reject } = Promise.withResolvers()
+    const onAbort = () => reject(signal.reason)
+    signal.addEventListener('abort', onAbort, { once: true })
+    void turn.then(() => signal.removeEventListener('abort', onAbort))
+    return Promise.race([result, givenUp])
   }
 
   async #run(job, signal) {
