@@ -13,7 +13,11 @@ files:
   - package.json
 extraResources:
   - from: packed
-    to: .
+    to: runtime
+    filter: ['**/*']
+  # electron-builder leaves a top-level node_modules folder out of a copy unless it is named itself.
+  - from: packed/node_modules
+    to: runtime/node_modules
     filter: ['**/*']
   - from: ../..
     to: .

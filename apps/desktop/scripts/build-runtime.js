@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Puts gemseek and its exact locked dependencies in `runtime/`, and packs them
- * into `packed/runtime.asar`, which the packaged app contains. Dependencies are
+ * into `packed/app.asar`, which the packaged app contains. Dependencies are
  * installed for this operating system and processor.
  *
  * The dependencies are more than 40,000 files. Installing that many one by one
@@ -11,7 +11,7 @@
  */
 import { createPackageWithOptions } from '@electron/asar'
 import { execFileSync } from 'node:child_process'
-import { cpSync, readdirSync, rmSync } from 'node:fs'
+import { cpSync, mkdirSync, readdirSync, renameSync, rmSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 const ROOT = resolve(import.meta.dirname, '..', '..', '..')
@@ -26,6 +26,8 @@ const WHOLE = /[\\/]@deepseek-ai[\\/]libreoffice-kit/
 /** What the operating system opens by itself has to be outside the archive: libraries, programs and the files they read. */
 const UNPACKED_FILES = '{*.node,*.dylib,*.dll,*.so,*.so.*,*.exe,spawn-helper,landlock-run,rg,xdg-open}'
 const UNPACKED_FOLDERS = 'node_modules/@deepseek-ai/{libreoffice-kit-*,dsh-cua-*/native}'
+/** Starts a program by its path inside its own folder, which fails in an archive. Node.js also finds a package beside the archive. */
+const BESIDE = /^node-addon-system(-|$)/
 
 rmSync(RUNTIME, { recursive: true, force: true })
 for (const path of ['package.json', 'package-lock.json', 'packages', 'LICENSE', 'NOTICE', 'THIRD_PARTY_NOTICES.md']) {
@@ -39,4 +41,10 @@ for (const entry of readdirSync(join(RUNTIME, 'node_modules'), { recursive: true
 }
 
 rmSync(PACKED, { recursive: true, force: true })
-await createPackageWithOptions(RUNTIME, join(PACKED, 'runtime.asar'), { unpack: UNPACKED_FILES, unpackDir: UNPACKED_FOLDERS })
+const packages = join('node_modules', '@deepseek-ai')
+mkdirSync(join(PACKED, packages), { recursive: true })
+const beside = readdirSync(join(RUNTIME, packages)).filter(name => BESIDE.test(name)).map(name => join(packages, name))
+for (const path of beside) renameSync(join(RUNTIME, path), join(PACKED, path))
+// Some packages look for their unpacked files beside an archive of exactly this name.
+await createPackageWithOptions(RUNTIME, join(PACKED, 'app.asar'), { unpack: UNPACKED_FILES, unpackDir: UNPACKED_FOLDERS })
+for (const path of beside) cpSync(join(PACKED, path), join(RUNTIME, path), { recursive: true })

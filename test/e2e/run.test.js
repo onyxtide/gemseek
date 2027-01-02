@@ -37,12 +37,20 @@ test('Gemini orchestrates: it can delegate but cannot edit files', () => {
 })
 
 test('DeepSeek works: it can edit files but cannot delegate', () => {
-  assert.equal(workerCalls().length, 4)
+  assert.equal(workerCalls().length, 6)
   for (const { body } of workerCalls()) {
     assert.equal(body.model, 'deepseek-flash')
     const tools = body.tools.map(({ name }) => name)
     assert.ok(tools.includes('write') && tools.includes('edit'))
     assert.ok(!tools.includes('delegate'))
+  }
+})
+
+test('workers can search files and run commands', () => {
+  for (const name of ['alpha', 'beta']) {
+    const [, search, command] = scenario.workerResults[name]
+    assert.match(search, new RegExp(`${name}\\.txt`))
+    assert.match(command, new RegExp(`shell-${name}`))
   }
 })
 

@@ -2,7 +2,8 @@
  * The two-worker job that the end-to-end tests run on every surface.
  *
  * The orchestrator delegates two files, waits for both reports, then answers.
- * Each worker writes the one file its task names.
+ * Each worker writes the one file its task names, searches for it and runs a
+ * command.
  */
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -14,7 +15,7 @@ const MOST_WAITS = 12
 /**
  * Start both stand-ins and a temporary workspace.
  * @param {{ computer?: boolean }} [options] - `computer` also starts a remote computer, which each worker uses before it reports.
- * @returns {Promise<object>} the workspace, launch environment, recorded requests and `close`.
+ * @returns {Promise<object>} the workspace, launch environment, recorded requests, what the workers' tools answered, and `close`.
  */
 export async function startScenario({ computer: withComputer = false } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'gemseek-test-'))
@@ -39,6 +40,8 @@ export async function startScenario({ computer: withComputer = false } = {}) {
     return { text: finished ? 'Both files are written and checked.' : 'A worker did not report.' }
   })
 
+  /** What each worker's tools answered, by file name. */
+  const workerResults = {}
   const computer = withComputer ? await startComputer('test-computer-token') : undefined
 
   const deepseek = await startDeepSeek((body) => {
@@ -49,6 +52,19 @@ export async function startScenario({ computer: withComputer = false } = {}) {
     if (!seen.includes('tool_result')) {
       return { calls: [{ name: 'write', args: { file_path: join(workspace, `${name}.txt`), content: `${name}\n` } }] }
     }
+    const results = body.messages.flatMap(({ content }) => Array.isArray(content) ? content : [])
+      .filter(({ type }) => type === 'tool_result').map(({ content }) => JSON.stringify(content))
+    if (results.length === 1) {
+      // Both start another program, which each app has to carry or find.
+      const shell = body.tools.find(tool => ['bash', 'powershell'].includes(tool.name))?.name
+      return {
+        calls: [
+          { name: 'grep', args: { pattern: name, path: workspace } },
+          { name: shell, args: { description: 'Print a word', command: `echo shell-${name}` } },
+        ],
+      }
+    }
+    workerResults[name] = results
     if (withComputer && !seen.includes('computer ran')) {
       return { calls: [{ name: 'mcp__computer__code', args: { code: `test ${name}` } }] }
     }
@@ -60,6 +76,7 @@ export async function startScenario({ computer: withComputer = false } = {}) {
     gemini,
     deepseek,
     computer,
+    workerResults,
     env: {
       PATH: process.env.PATH,
       // Windows needs these to start a process and find its temporary folder.

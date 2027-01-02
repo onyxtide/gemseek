@@ -13,7 +13,7 @@ import { pathToFileURL } from 'node:url'
 import { startServer } from './lib/server.js'
 import { readShellEnvironment } from './lib/shell-environment.js'
 
-const RUNTIME = app.isPackaged ? join(process.resourcesPath, 'runtime.asar') : join(import.meta.dirname, 'runtime')
+const RUNTIME = app.isPackaged ? join(process.resourcesPath, 'runtime', 'app.asar') : join(import.meta.dirname, 'runtime')
 const NOTICES = join(app.isPackaged ? process.resourcesPath : RUNTIME, 'THIRD_PARTY_NOTICES.md')
 const STATUS_PAGE = join(import.meta.dirname, 'status.html')
 const GROUND = '#0D2B24'
